@@ -1,0 +1,17 @@
+# Push a tag like v1.0.1 and this builds the zip and uploads it to CurseForge.
+# Needs repo secret CF_API_KEY and "## X-Curse-Project-ID: <id>" in the .toc.
+name: Package and release
+on:
+  push:
+    tags: ["**"]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: BigWigsMods/packager@v2
