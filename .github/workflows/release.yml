@@ -4,6 +4,8 @@ name: Package and release
 on:
   push:
     tags: ["**"]
+permissions:
+  contents: write # lets the packager create/update the GitHub release
 jobs:
   release:
     runs-on: ubuntu-latest
