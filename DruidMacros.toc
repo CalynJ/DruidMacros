@@ -6,6 +6,7 @@
 ## IconTexture: Interface\Icons\Ability_Druid_CatForm
 ## X-License: MIT
 ## X-Website: https://github.com/CalynJ/DruidMacros
+## X-Curse-Project-ID: 1802653
 ## SavedVariablesPerCharacter: DruidMacrosDB
 
 Core.lua
