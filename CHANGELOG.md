@@ -1,5 +1,8 @@
 # DruidMacros
 
+## 1.1.1
+- Same as 1.1.0; first build uploaded to CurseForge.
+
 ## 1.1.0
 - New: every druid spell you learn goes on your action bars automatically, on the bar for the form you use it in: Cat spells on the Cat bar (openers on the Prowl bar too), Bear spells on the Bear bar, everything else on the caster bar, then the Bottom Left / Bottom Right bars when that's full. Forms stay on the stance bar.
 - New: spells on your bars are kept at their highest rank. When you train a new rank it replaces the old one in place (on Forever, bar spells don't upgrade by themselves). Can be switched off if you downrank on purpose.
