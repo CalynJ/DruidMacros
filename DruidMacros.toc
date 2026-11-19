@@ -2,7 +2,7 @@
 ## Title: |cffff7d0aDruidMacros|r
 ## Notes: Role-based druid macros (Healer, Balance, Cat, Bear) that rebuild as you learn spells, with click-to-bind hotkeys. /dmac
 ## Author: Calyn
-## Version: 1.0.0
+## Version: 1.1.0
 ## IconTexture: Interface\Icons\Ability_Druid_CatForm
 ## X-License: MIT
 ## X-Website: https://github.com/CalynJ/DruidMacros

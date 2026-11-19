@@ -14,9 +14,19 @@ local PREFIX = "DM "
 -- Spell knowledge (reads your spellbook, so talents count too)
 ---------------------------------------------------------------------------
 local known = {}
+-- Druid spells only (General tab skipped): name -> highest-rank spell ID, plus
+-- the order they appear in your spellbook so bars fill in a sensible order.
+local classSpells, classOrder = {}, {}
+DM.classSpells = classSpells
+
+local function AddClassSpell(name, id)
+    if not name or not id then return end
+    if not classSpells[name] then classOrder[#classOrder + 1] = name end
+    classSpells[name] = id -- ranks are listed low to high, so the last one wins
+end
 
 local function ScanSpellbook()
-    wipe(known)
+    wipe(known); wipe(classSpells); wipe(classOrder)
     if C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines then
         local bank = Enum.SpellBookSpellBank.Player
         for line = 1, C_SpellBook.GetNumSpellBookSkillLines() do
@@ -27,6 +37,7 @@ local function ScanSpellbook()
                     if item and item.name and item.itemType ~= Enum.SpellBookItemType.Flyout
                         and not item.isPassive and not item.isOffSpec then
                         known[item.name] = true
+                        if line > 1 then AddClassSpell(item.name, item.spellID or item.actionID) end
                     end
                 end
             end
@@ -36,10 +47,25 @@ local function ScanSpellbook()
             local _, _, offset, num = GetSpellTabInfo(tab)
             for slot = offset + 1, offset + num do
                 local name = GetSpellBookItemName(slot, BOOKTYPE_SPELL)
-                if name then known[name] = true end
+                if name then
+                    known[name] = true
+                    if tab > 1 and not (IsPassiveSpell and IsPassiveSpell(slot, BOOKTYPE_SPELL)) then
+                        local kind, id = GetSpellBookItemInfo(slot, BOOKTYPE_SPELL)
+                        if kind == "SPELL" then AddClassSpell(name, id) end
+                    end
+                end
             end
         end
     end
+end
+
+local function SpellName(id)
+    if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
+    return (GetSpellInfo(id))
+end
+
+local function PickupSpellID(id)
+    if C_Spell and C_Spell.PickupSpell then C_Spell.PickupSpell(id) else PickupSpell(id) end
 end
 
 local function K(name) return known[name] == true end
@@ -70,6 +96,7 @@ DM.macros = {
     },
     {
         id = "catshift", name = "CatShift", key = "R", group = "melee",
+        bars = { "caster", "bear", "cat" }, -- gets you into Cat from wherever you are
         desc = "Cat Form from any form. In Cat Form it reshifts to break slows (full Energy with 5/5 Furor).",
         build = function()
             if not K("Cat Form") then return nil, "Cat Form (20)" end
@@ -110,13 +137,14 @@ DM.macros = {
     },
     {
         id = "growl", name = "Growl", key = "G", group = "tank",
-        desc = "Growl your mouseover or target and add Faerie Fire (pulls from 30 yd). Hold Ctrl for Challenging Roar instead of Faerie Fire.",
+        desc = "Growl your mouseover or target and add Faerie Fire (Feral) once you have the talent (pulls from 30 yd). Hold Ctrl for Challenging Roar instead.",
         build = function()
             if not K("Growl") then return nil, "Growl (10)" end
             local b = "#showtooltip Growl\n/cast [@mouseover,harm,nodead][@target,harm,nodead] Growl"
             local second = {}
             if K("Challenging Roar") then second[#second + 1] = "[mod:ctrl] Challenging Roar" end
-            if K("Faerie Fire") then second[#second + 1] = "[@mouseover,harm,nodead][@target,harm,nodead] Faerie Fire" end
+            -- plain Faerie Fire can't be cast in Bear Form, so only the Feral version goes here
+            if K("Faerie Fire (Feral)") then second[#second + 1] = "[@mouseover,harm,nodead][@target,harm,nodead] Faerie Fire (Feral)" end
             if #second > 0 then b = b .. "\n/cast " .. table.concat(second, "; ") end
             return b
         end,
@@ -270,6 +298,28 @@ DM.groups = {
 DM.byId = {}
 for i, m in ipairs(DM.macros) do m.order = i; DM.byId[m.id] = m end
 
+-- Form bars. Your main bar (keys 1 to =) shows a different set of 12 action
+-- slots in each form; these are the first slots of each set.
+DM.bars = {
+    { id = "caster",  label = "Caster",  first = 1   },
+    { id = "cat",     label = "Cat",     first = 73  },
+    { id = "prowl",   label = "Prowl",   first = 85  },
+    { id = "bear",    label = "Bear",    first = 97  },
+    { id = "moonkin", label = "Moonkin", first = 109 },
+}
+DM.barById = {}
+for _, b in ipairs(DM.bars) do DM.barById[b.id] = b end
+
+-- Which form bars each role's macros go on (a macro can override with m.bars).
+DM.groupBars = {
+    all    = { "caster", "cat", "prowl", "bear", "moonkin" },
+    healer = { "caster" },
+    ranged = { "caster", "moonkin" },
+    melee  = { "cat", "prowl" },
+    tank   = { "bear" },
+}
+function DM:BarsFor(m) return m.bars or DM.groupBars[m.group] or {} end
+
 ---------------------------------------------------------------------------
 -- Saved settings
 ---------------------------------------------------------------------------
@@ -280,6 +330,11 @@ local function InitDB()
     db.keys = db.keys or {}     -- id -> key ("" = deliberately unbound)
     db.prev = db.prev or {}     -- key -> action that was there before we took it
     db.roles = db.roles or {}
+    if db.placeOnBars == nil then db.placeOnBars = true end
+    if db.placeSpells == nil then db.placeSpells = true end
+    if db.upgradeRanks == nil then db.upgradeRanks = true end
+    db.placed = db.placed or {}       -- macro id -> { barId = true } once we've put it there
+    db.placedSpells = db.placedSpells or {} -- spell name -> { barId = true }
     for _, g in ipairs(DM.groups) do
         if db.roles[g.id] == nil then db.roles[g.id] = g.default end
     end
@@ -317,6 +372,210 @@ end
 local function RemoveMacro(m)
     local idx = GetMacroIndexByName(MacroName(m))
     if idx and idx > 0 then DeleteMacro(idx) end
+    -- deleting a macro also clears its buttons, so it may be placed again later
+    if DM.db then DM.db.placed[m.id] = nil end
+end
+
+---------------------------------------------------------------------------
+-- Action bar placement. Only ever fills EMPTY buttons, never replaces yours.
+-- Each macro is placed once per form bar; if you drag it off, it stays off
+-- until you press "Put on bars again".
+---------------------------------------------------------------------------
+local barsReady = false -- action bar data isn't reliable until shortly after login
+
+local function OnBar(bar, macroIdx)
+    for s = bar.first, bar.first + 11 do
+        local kind, id = GetActionInfo(s)
+        if kind == "macro" and id == macroIdx then return true end
+    end
+end
+
+local function FirstEmpty(bar)
+    for s = bar.first, bar.first + 11 do
+        if not HasAction(s) then return s end
+    end
+end
+
+local function PlaceOnBars()
+    local db = DM.db
+    if not db.placeOnBars or not barsReady then return end
+    if GetCursorInfo() then return end -- don't drop whatever you're holding
+    for _, m in ipairs(DM.macros) do
+        local st = DM.status[m.id]
+        if st and st.ok then
+            local idx = GetMacroIndexByName(MacroName(m))
+            if idx and idx > 0 then
+                db.placed[m.id] = db.placed[m.id] or {}
+                local placedOn, full = {}, {}
+                for _, bid in ipairs(DM:BarsFor(m)) do
+                    local bar = DM.barById[bid]
+                    if OnBar(bar, idx) then
+                        db.placed[m.id][bid] = true
+                        placedOn[#placedOn + 1] = bar.label
+                    elseif not db.placed[m.id][bid] then
+                        local slot = FirstEmpty(bar)
+                        if slot then
+                            PickupMacro(idx); PlaceAction(slot); ClearCursor()
+                            db.placed[m.id][bid] = true
+                            placedOn[#placedOn + 1] = bar.label
+                        else
+                            full[#full + 1] = bar.label
+                        end
+                    end
+                end
+                st.onBars = #placedOn > 0 and table.concat(placedOn, ", ") or nil
+                st.barsFull = #full > 0 and table.concat(full, ", ") or nil
+            end
+        end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Every other spell: placed on the bar for the form you use it in, and kept
+-- at its highest rank (on Forever, bar spells don't upgrade by themselves).
+---------------------------------------------------------------------------
+local function Set(list) local s = {} for _, v in ipairs(list) do s[v] = true end return s end
+local CAT_SPELLS = Set({ "Claw", "Rake", "Shred", "Rip", "Ferocious Bite", "Tiger's Fury", "Dash", "Cower",
+    "Prowl", "Ravage", "Pounce", "Faerie Fire (Feral)", "Track Humanoids", "Feral Charge - Cat" })
+local PROWL_SPELLS = Set({ "Prowl", "Ravage", "Pounce", "Shred", "Dash" })
+local BEAR_SPELLS = Set({ "Maul", "Swipe", "Growl", "Demoralizing Roar", "Bash", "Enrage", "Frenzied Regeneration",
+    "Challenging Roar", "Feral Charge", "Feral Charge - Bear", "Faerie Fire (Feral)", "Primal Bite" })
+-- forms already live on the druid stance bar, so they aren't duplicated
+local FORM_SPELLS = Set({ "Bear Form", "Dire Bear Form", "Cat Form", "Aquatic Form", "Travel Form",
+    "Moonkin Form", "Tree of Life", "Flight Form", "Swift Flight Form" })
+-- extra bars used when the caster bar is full (shown in every form)
+local OVERFLOW = { { id = "bottomleft", label = "Bottom Left", first = 61 }, { id = "bottomright", label = "Bottom Right", first = 49 } }
+
+local function SpellBars(name)
+    if FORM_SPELLS[name] then return {} end
+    local t = {}
+    if CAT_SPELLS[name] then t[#t + 1] = DM.barById.cat end
+    if PROWL_SPELLS[name] then t[#t + 1] = DM.barById.prowl end
+    if BEAR_SPELLS[name] then t[#t + 1] = DM.barById.bear end
+    if #t == 0 then t[1] = "casterOrOverflow" end
+    return t
+end
+
+-- Spells a live DM macro already casts as its main (no-modifier) action:
+-- spell name -> { barId = true } for each bar that macro goes on.
+local function MacroCovered()
+    local covered = {}
+    for _, m in ipairs(DM.macros) do
+        local st = DM.status[m.id]
+        if st and st.ok and st.body then
+            local function Cover(spell)
+                covered[spell] = covered[spell] or {}
+                for _, bid in ipairs(DM:BarsFor(m)) do covered[spell][bid] = true end
+            end
+            for line in st.body:gmatch("[^\n]+") do
+                local rest = line:match("^/cast%s+(.*)")
+                if rest then
+                    for clause in (rest .. ";"):gmatch("([^;]*);") do
+                        if not clause:find("[%[,]mod:") then
+                            local spell = clause:gsub("%b[]", ""):match("^%s*(.-)%s*$")
+                            if spell and spell ~= "" then Cover(spell) end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return covered
+end
+
+local function SpellIn(name, first, last)
+    for s = first, last do
+        local kind, id = GetActionInfo(s)
+        if kind == "spell" and id and SpellName(id) == name then return true end
+    end
+end
+
+DM.spellStatus = { placed = {}, waiting = {}, upgraded = 0 }
+
+-- Swap any lower-rank spell on any bar for your highest rank.
+local function UpgradeRanks()
+    local n = 0
+    for s = 1, 120 do
+        local kind, id = GetActionInfo(s)
+        if kind == "spell" and id then
+            local best = classSpells[SpellName(id) or ""]
+            if best and best ~= id then
+                PickupSpellID(best); PlaceAction(s); ClearCursor()
+                n = n + 1
+            end
+        end
+    end
+    return n
+end
+
+local function PlaceSpells()
+    local db = DM.db
+    local ss = DM.spellStatus
+    wipe(ss.placed); wipe(ss.waiting)
+    if not barsReady or GetCursorInfo() then return end
+    if db.upgradeRanks then ss.upgraded = ss.upgraded + UpgradeRanks() end
+    if not db.placeSpells then return end
+    local covered = db.placeOnBars and MacroCovered() or {}
+    for _, name in ipairs(classOrder) do
+        do
+            db.placedSpells[name] = db.placedSpells[name] or {}
+            local done = db.placedSpells[name]
+            for _, bar in ipairs(SpellBars(name)) do
+                if bar == "casterOrOverflow" then
+                    -- caster spells: skip if already anywhere outside the form bars
+                    if not done.caster and not (covered[name] and covered[name].caster) then
+                        if SpellIn(name, 1, 72) then
+                            done.caster = true
+                        else
+                            local slot = FirstEmpty(DM.barById.caster)
+                            for _, o in ipairs(OVERFLOW) do if slot then break end slot = FirstEmpty(o) end
+                            if slot then
+                                PickupSpellID(classSpells[name]); PlaceAction(slot); ClearCursor()
+                                done.caster = true
+                                ss.placed[#ss.placed + 1] = name
+                            else
+                                ss.waiting[#ss.waiting + 1] = name
+                            end
+                        end
+                    end
+                elseif not done[bar.id] and not (covered[name] and covered[name][bar.id]) then
+                    -- form spells: skip if already on that form's bar or an always-shown bar
+                    if SpellIn(name, bar.first, bar.first + 11) or SpellIn(name, 13, 72) then
+                        done[bar.id] = true
+                    else
+                        local slot = FirstEmpty(bar)
+                        if slot then
+                            PickupSpellID(classSpells[name]); PlaceAction(slot); ClearCursor()
+                            done[bar.id] = true
+                            ss.placed[#ss.placed + 1] = name .. " (" .. bar.label .. ")"
+                        else
+                            ss.waiting[#ss.waiting + 1] = name .. " (" .. bar.label .. ")"
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if #ss.placed > 0 then
+        print("|cffff7d0aDruidMacros:|r added to your bars: " .. table.concat(ss.placed, ", "))
+    end
+end
+
+-- Forget what we've placed so every live macro and spell gets put on its bars again.
+function DM:ResetPlacement()
+    wipe(self.db.placed)
+    wipe(self.db.placedSpells)
+    self:Sync()
+end
+
+function DM:SetOption(key, on)
+    self.db[key] = on and true or false
+    self:Sync()
+end
+
+function DM:SetPlaceOnBars(on)
+    self.db.placeOnBars = on and true or false
+    self:Sync()
 end
 
 local bindingsDirty = false
@@ -388,6 +647,8 @@ function DM:Sync()
         end
     end
     if bindingsDirty then SaveBindings(GetCurrentBindingSet()); bindingsDirty = false end
+    PlaceOnBars()
+    PlaceSpells()
     if DM.RefreshOptions then DM.RefreshOptions() end
 end
 
@@ -434,9 +695,15 @@ f:RegisterEvent("SPELLS_CHANGED")
 f:RegisterEvent("PLAYER_LEVEL_UP")
 f:RegisterEvent("PLAYER_TALENT_UPDATE")
 f:RegisterEvent("PLAYER_REGEN_ENABLED")
+f:RegisterEvent("PLAYER_ENTERING_WORLD")
 local ready = false
 f:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_LOGIN" then
+    if event == "PLAYER_ENTERING_WORLD" then
+        -- wait for your saved bars to load so empty-looking buttons really are empty
+        if ready and not barsReady then
+            C_Timer.After(3, function() barsReady = true; DM:Sync() end)
+        end
+    elseif event == "PLAYER_LOGIN" then
         local _, class = UnitClass("player")
         if class ~= "DRUID" then f:UnregisterAllEvents(); return end
         InitDB()
@@ -461,6 +728,8 @@ SlashCmdList.DRUIDMACROS = function(msg)
     if not ready then print("|cffff7d0aDruidMacros:|r only loads on druids."); return end
     if msg == "sync" then
         DM:Sync(); print("|cffff7d0aDruidMacros:|r macros rebuilt.")
+    elseif msg == "bars" then
+        DM:ResetPlacement(); print("|cffff7d0aDruidMacros:|r putting macros on empty buttons of each form bar.")
     elseif DM.OpenOptions then
         DM.OpenOptions()
     end

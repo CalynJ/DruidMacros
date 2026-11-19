@@ -142,8 +142,12 @@ function DM.RefreshOptions()
             row.state:SetText(GREY .. "Off|r")
         elseif st.ok and st.clash then
             row.state:SetText(RED .. "Key also used by DM " .. st.clash .. " - rebind one|r")
+        elseif st.ok and DM.db.placeOnBars and st.barsFull then
+            row.state:SetText(GREEN .. "Active|r  " .. RED .. "no empty button on " .. st.barsFull .. " bar|r")
+        elseif st.ok and DM.db.placeOnBars and st.onBars then
+            row.state:SetText(GREEN .. "Active|r  " .. GREY .. "on " .. st.onBars .. " bar|r")
         elseif st.ok then
-            row.state:SetText(GREEN .. "Active|r  " .. GREY .. "drag \"DM " .. m.name .. "\" from /macro if you want a button|r")
+            row.state:SetText(GREEN .. "Active|r  " .. GREY .. "drag \"DM " .. m.name .. "\" from /macro to a button|r")
         elseif st.note then
             row.state:SetText(RED .. st.note .. "|r")
         else
@@ -152,6 +156,19 @@ function DM.RefreshOptions()
         if capturing ~= row then row.keyBtn:SetText(KeyText(DM.db.keys[m.id])) end
     end
     for _, h in ipairs(headers) do h.check:SetChecked(DM.db.roles[h.gid]) end
+    for _, c in ipairs(panel.opts or {}) do c:SetChecked(DM.db[c.key]) end
+    if panel.spellState then
+        local ss = DM.spellStatus
+        if not DM.db.placeSpells then
+            panel.spellState:SetText("")
+        elseif #ss.waiting > 0 then
+            panel.spellState:SetText(RED .. "No empty button for: " .. table.concat(ss.waiting, ", ")
+                .. "|r " .. GREY .. "(clear a button, then click Put on bars again)|r")
+        else
+            panel.spellState:SetText(GREEN .. "All your spells are on your bars.|r"
+                .. (ss.upgraded > 0 and (GREY .. "  Ranks upgraded this session: " .. ss.upgraded .. "|r") or ""))
+        end
+    end
 end
 
 function DM.CreateOptions()
@@ -167,11 +184,52 @@ function DM.CreateOptions()
     sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
     sub:SetWidth(600); sub:SetJustifyH("LEFT")
     sub:SetText("Switch on the roles you play, then tick the macros you want. Each one rebuilds itself as you learn spells, and always casts your highest rank. "
-        .. "Hover a name to see the macro text. Roles can share keys (e.g. E is Shred, Rejuv and Starfire); "
+        .. "Hover a name to see the macro text. Letter hotkeys are optional extras. Roles can share keys (e.g. E is Shred, Rejuv and Starfire); "
         .. "if two roles that are both on want the same key, the row tells you. Keys used by other things are never taken without asking.")
 
+    -- Action bar options
+    local function Opt(anchor, key, text, dy)
+        local c = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+        c:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", anchor == sub and -4 or 0, dy)
+        c:SetScript("OnClick", function(self) DM:SetOption(key, self:GetChecked()) end)
+        c.key = key
+        local l = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        l:SetPoint("LEFT", c, "RIGHT", 2, 0); l:SetText(text)
+        panel.opts = panel.opts or {}
+        panel.opts[#panel.opts + 1] = c
+        return c, l
+    end
+    local bc, bl = Opt(sub, "placeSpells", "Put every spell I learn on my bars (by form)", -8)
+    local mc = Opt(bc, "placeOnBars", "Put the DM macros on my bars too", 2)
+    local rc = Opt(mc, "upgradeRanks", "Keep spells on my bars at their highest rank", 2)
+
+    local spellState = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    spellState:SetPoint("TOPLEFT", rc, "BOTTOMLEFT", 4, -2)
+    spellState:SetWidth(600); spellState:SetJustifyH("LEFT")
+    panel.spellState = spellState
+
+    local again = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    again:SetSize(150, 22); again:SetPoint("LEFT", bl, "RIGHT", 12, 0)
+    again:SetText("Put on bars again")
+    again:SetScript("OnClick", function() DM:ResetPlacement() end)
+    again:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Put on bars again")
+        GameTooltip:AddLine("Re-adds any spell or macro you dragged off a bar. Still only uses empty buttons.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    again:SetScript("OnLeave", GameTooltip_Hide)
+
+    local help = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    help:SetPoint("TOPLEFT", spellState, "BOTTOMLEFT", 0, -4)
+    help:SetWidth(600); help:SetJustifyH("LEFT")
+    help:SetText(GREY .. "Your main bar (number keys 1 to =) changes when you shift: caster, Cat, Prowl (stealth) and Bear each have their own 12 buttons. "
+        .. "Cat spells go on the Cat bar (openers on the Prowl bar too), Bear spells on the Bear bar, everything else on the caster bar, then the Bottom Left and Bottom Right bars if it's full. "
+        .. "Forms stay on your stance bar. Only empty buttons are used. New spells are added the moment you learn them, and new ranks replace old ones in place. "
+        .. "If you heal with lower ranks on purpose, untick \"highest rank\". To place a macro yourself: type /macro and drag the \"DM\" macro onto a button.|r")
+
     local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -12)
+    scroll:SetPoint("TOPLEFT", help, "BOTTOMLEFT", 0, -10)
     scroll:SetPoint("BOTTOMRIGHT", -30, 50)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(600, 10)
