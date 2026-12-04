@@ -7,6 +7,8 @@ ns.ActionBars = ActionBars
 
 ActionBars.pages = {
     caster = { first = 1, last = 12 },
+    balance = { first = 1, last = 12 },
+    restoration = { first = 1, last = 12 },
     cat = { first = 73, last = 84 },
     prowl = { first = 73, last = 84 },
     bear = { first = 97, last = 108 },
@@ -139,7 +141,8 @@ function ActionBars.Build(profileID, layout, db)
     -- Only release stale buttons that are still exactly the action we placed.
     local releases = {}
     for slot, record in pairs(db.managedSlots) do
-        if record.profile == profileID and not targets[tonumber(slot) or slot] then
+        local numericSlot = tonumber(slot) or slot
+        if numericSlot >= page.first and numericSlot <= page.last and not targets[numericSlot] then
             if SameAction(tonumber(slot) or slot, record) then
                 releases[#releases + 1] = { slot = tonumber(slot) or slot, record = record }
             end
