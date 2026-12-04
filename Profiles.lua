@@ -1,5 +1,5 @@
 -- DruidMacros form-profile defaults.
--- These are logical profiles, not assumptions about Blizzard/Bartender page IDs.
+-- These are logical profiles, not assumptions about action-bar addon page IDs.
 local ADDON, ns = ...
 
 local Profiles = {}
