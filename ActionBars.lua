@@ -19,7 +19,12 @@ ActionBars.primaryCount = 8
 local function SameAction(slot, record)
     if not record then return false end
     local kind, id = GetActionInfo(slot)
-    return kind == record.kind and id == record.actionID
+    if kind ~= record.kind then return false end
+    if kind == "macro" and record.macroName and GetMacroIndexByName then
+        local currentIndex = GetMacroIndexByName(record.macroName)
+        return currentIndex and currentIndex > 0 and id == currentIndex
+    end
+    return id == record.actionID
 end
 
 local function ProfilePage(profileID)
@@ -124,6 +129,7 @@ local function EnsureDB(db)
     db.managedSlots = db.managedSlots or {}
     db.managedLayouts = db.managedLayouts or {}
     db.abilityMacros = db.abilityMacros or {}
+    db.abilityMacroBodies = db.abilityMacroBodies or {}
 end
 
 function ActionBars.Build(profileID, layout, db)
@@ -134,7 +140,9 @@ function ActionBars.Build(profileID, layout, db)
     local plan, targets, conflicts = {}, {}, {}
     EnsureDB(db)
     for index, entry in ipairs(layout.visible or {}) do
-        if index > ActionBars.primaryCount then break end
+        local density = (db.settings and db.settings.layoutDensity) or "compact"
+        local primaryCount = density == "expanded" and 13 or ActionBars.primaryCount
+        if index > primaryCount then break end
         local slot = tonumber(entry.slot) or (page.first + index - 1)
         if slot < page.first or slot > page.last then
             conflicts[#conflicts + 1] = { ability = entry.name, reason = "Assigned slot is outside this profile's action page" }
@@ -181,7 +189,7 @@ function ActionBars.Build(profileID, layout, db)
     local releases = {}
     for slot, record in pairs(db.managedSlots) do
         local numericSlot = tonumber(slot) or slot
-        if numericSlot >= page.first and numericSlot <= page.last and not targets[numericSlot] then
+        if record.profile == profileID and numericSlot >= page.first and numericSlot <= page.last and not targets[numericSlot] then
             if SameAction(tonumber(slot) or slot, record) then
                 releases[#releases + 1] = { slot = tonumber(slot) or slot, record = record }
             end
@@ -237,6 +245,7 @@ function ActionBars.Apply(profileID, layout, db)
                 PlaceAction(item.slot)
                 ClearCursor()
                 local record = { kind = item.kind, actionID = item.actionID,
+                    macroName = item.kind == "macro" and db.abilityMacros[item.abilityID] or nil,
                     abilityID = item.abilityID, profile = profileID }
                 if SameAction(item.slot, record) then
                     db.managedSlots[item.slot] = record
