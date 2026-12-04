@@ -142,7 +142,7 @@ User-provided photos show the live layout across multiple druid forms. Observabl
 Design implications:
 - The user confirms their current bindings use the number row from `1` through `-`, plus `F1` and `F2`. This confirmed habit takes precedence over assumptions based on where key labels appear in the photograph.
 - Treat the compact bottom row as a constrained resource; do not use it as a dumping ground for every generated macro and learned spell.
-- The level-35 acceptance test must be performed with the user's actual Bartender arrangement, not only the default Blizzard action bars.
+- The level-35 acceptance test must be performed with the user's actual the user's current action-bar setup arrangement, not only the default Blizzard action bars.
 - The implementation must distinguish visual bar placement from the actual binding mapping. Confirm the bar addon's paging and keybinding behavior before writing to action slots.
 
 ## Migration
@@ -161,7 +161,7 @@ Keep a backup of the original SavedVariables and make migration idempotent. Neve
 4. Add action-slot keybinding suggestions and conflict handling.
 5. Reintroduce only useful generated macros as optional ability modes.
 6. Add migration, legacy-layout import, diagnostics, and documentation.
-7. Validate with level 35, low-level, and max-level characters, default UI, and Bartender.
+7. Validate with level 35, low-level, and max-level characters, default UI, and the user's current action-bar setup.
 
 ## Release gate
 
