@@ -223,9 +223,9 @@ function DM.CreateOptions()
     local help = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     help:SetPoint("TOPLEFT", spellState, "BOTTOMLEFT", 0, -4)
     help:SetWidth(600); help:SetJustifyH("LEFT")
-    help:SetText(GREY .. "Your main bar (number keys 1 to =) changes when you shift: caster, Cat, Prowl (stealth) and Bear each have their own 12 buttons. "
-        .. "Cat spells go on the Cat bar (openers on the Prowl bar too), Bear spells on the Bear bar, everything else on the caster bar, then the Bottom Left and Bottom Right bars if it's full. "
-        .. "Forms stay on your stance bar. Only empty buttons are used. New spells are added the moment you learn them, and new ranks replace old ones in place. "
+    help:SetText(GREY .. "Your main bar (number keys 1 to =) changes with your form: caster, Cat/Prowl, and Bear use their respective action pages. "
+        .. "Prowl openers share the Cat page; Moonkin uses the normal caster page. Bear spells go on the Bear page, Cat spells on the Cat page, and other spells use the caster page with Bottom Left/Bottom Right overflow. "
+        .. "Forms stay on your stance bar. Only empty buttons are used. New spells are currently added automatically, and new ranks replace old ones in place. "
         .. "If you heal with lower ranks on purpose, untick \"highest rank\". To place a macro yourself: type /macro and drag the \"DM\" macro onto a button.|r")
 
     local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
