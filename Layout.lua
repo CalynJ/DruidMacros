@@ -58,6 +58,8 @@ function Layout.Build(profileID, abilities, db)
                 spellID = ability.spellID,
                 category = ability.category,
                 priority = OverlayValue(base, profile, "priorityOverrides", ability.id)
+                    or (ability.priorityByProfile and ability.priorityByProfile[profileID]
+                        and ability.priorityByProfile[profileID][ability.name])
                     or ability.defaultPriority or 70,
                 customOrder = overlayOrder[ability.id] or order[ability.id] or math.huge,
                 mode = OverlayValue(base, profile, "modeByAbility", ability.id)
