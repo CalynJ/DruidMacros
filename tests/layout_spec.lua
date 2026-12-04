@@ -15,10 +15,10 @@ local spells = {
     Claw = 1, Rake = 2, Shred = 3, Prowl = 4,
     Maul = 5, Growl = 6, Wrath = 7, Rejuvenation = 8,
     ["Healing Touch"] = 9, Regrowth = 10, Swiftmend = 11,
-    Starfire = 12, Moonfire = 13, ["Insect Swarm"] = 14,
+    Starfire = 12, Moonfire = 13, ["Insect Swarm"] = 14, ["Cat Form"] = 15,
 }
 local order = { "Claw", "Rake", "Shred", "Prowl", "Maul", "Growl", "Wrath",
-    "Rejuvenation", "Healing Touch", "Regrowth", "Swiftmend", "Starfire", "Moonfire", "Insect Swarm" }
+    "Rejuvenation", "Healing Touch", "Regrowth", "Swiftmend", "Starfire", "Moonfire", "Insect Swarm", "Cat Form" }
 local abilities = ns.Registry.Build(spells, order)
 
 local cat = assert(ns.Layout.Build("cat", abilities, db))
@@ -26,6 +26,9 @@ assert(cat.profile == "cat")
 assert(#cat.visible <= 8, "compact layout must never show more than eight primary abilities")
 assert(#cat.all >= 4, "Cat should include Cat abilities and shared utility")
 assert(cat.visible[1].name == "Claw", "default priority should place core Cat attacks first")
+for _, item in ipairs(cat.all) do
+    assert(item.name ~= "Cat Form", "stance forms should not be duplicated in the primary layout by default")
+end
 
 local p = db.profiles.cat
 local claw = ns.Registry.GetByName("Claw")
