@@ -17,10 +17,12 @@ jobs:
           sudo apt-get install -y lua5.1
       - name: Validate Lua syntax
         run: |
-          for file in *.lua; do
+          for file in *.lua tests/*.lua; do
             echo "Checking $file"
             luac5.1 -p "$file"
           done
+      - name: Test layout planner
+        run: lua5.1 tests/layout_spec.lua
       - name: Build CurseForge-compatible ZIP
         run: |
           mkdir -p dist/DruidMacros
