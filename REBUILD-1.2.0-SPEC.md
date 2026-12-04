@@ -113,6 +113,7 @@ The user should be able to choose a compact layout (core abilities only) or expa
 - Existing user choices always win over defaults.
 - Rank upgrades may update the spell in its existing slot when enabled.
 - Newly learned spells never displace customized abilities.
+- **Managed placement (user requirement):** DruidMacros may reposition only action buttons it has explicitly recorded as addon-managed. It must not treat an empty slot as permission to overwrite a player-owned action, nor claim ownership of pre-existing buttons. The player must be able to release/reset addon-managed slots without disturbing unrelated Bartender or Blizzard actions. Placement changes are deferred during combat.
 - Empty space is not a reason to place every spell; the selected layout density and priority determine placement.
 - A removed button remains removed until explicit user action.
 - Synchronization is idempotent and coalesced; no repeated rebuild loops.
