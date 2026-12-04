@@ -67,7 +67,13 @@ local function EnsureAbilityMacro(entry, db)
     local index = GetMacroIndexByName(name)
     if index and index > 0 then
         local _, _, oldBody = GetMacroInfo(index)
-        if oldBody ~= body then EditMacro(index, name, 134400, body) end
+        if oldBody ~= body then
+            if db.abilityMacroBodies[entry.id] and oldBody == db.abilityMacroBodies[entry.id] then
+                EditMacro(index, name, 134400, body)
+            else
+                return nil, "Generated macro was edited outside DruidMacros; it was left unchanged"
+            end
+        end
     else
         local _, characterCount = GetNumMacros()
         if characterCount >= (MAX_CHARACTER_MACROS or 18) then
@@ -78,6 +84,7 @@ local function EnsureAbilityMacro(entry, db)
         if not index or index == 0 then return nil, "Could not create macro for " .. entry.name end
     end
     db.abilityMacros[entry.id] = name
+    db.abilityMacroBodies[entry.id] = body
     return index
 end
 
