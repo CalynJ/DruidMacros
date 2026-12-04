@@ -152,6 +152,7 @@ function ActionBars.Build(profileID, layout, db)
                 op.kind, op.actionID = kind, actionID
                 if not kind then
                     op.status, op.reason = "unsupported", reason
+                    conflicts[#conflicts + 1] = op
                 elseif currentKind == kind and currentID == actionID then
                     op.status = ownedHere and "managed-current" or "already-present-unmanaged"
                 elseif ownedHere then
@@ -187,6 +188,7 @@ end
 function ActionBars.UpgradeManagedRanks(db, registry)
     if not db or not db.managedSlots or not registry or not registry.Get then return 0 end
     if InCombatLockdown and InCombatLockdown() then return 0 end
+    if GetCursorInfo and GetCursorInfo() then return 0 end
     local upgraded = 0
     for slot, record in pairs(db.managedSlots) do
         local numericSlot = tonumber(slot) or slot
@@ -264,6 +266,9 @@ function ActionBars.Release(profileID, db)
     if InCombatLockdown and InCombatLockdown() then
         ActionBars.pending = { release = true, profile = profileID, db = db }
         return false, "Queued until combat ends"
+    end
+    if GetCursorInfo and GetCursorInfo() then
+        return false, "Clear your cursor before releasing managed buttons"
     end
     EnsureDB(db)
     local released, preserved = 0, 0
