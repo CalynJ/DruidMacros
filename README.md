@@ -29,6 +29,8 @@ Macros that use **Ctrl** as a modifier shouldn't be bound to Ctrl keys.
 - `/dmac` or **Esc → Options → AddOns → DruidMacros** opens the settings.
 - `/dmac sync` rebuilds all macros.
 - `/dmac bars` puts spells and macros back on empty buttons (for example after you've dragged some off).
+- `/dmac abilities` opens the 1.2.0 profile-based ability library editor.
+- `/dmac preview cat` (or `bear`, `caster`, `travel`) prints a non-destructive layout preview.
 - Macros are created as character macros named `DM ...`. To place one by hand: type `/macro`, find the `DM` macro, and drag it onto any button.
 - If your bar addon doesn't swap the main bar when you change form, turn on its druid/stance paging, or place the macros by hand.
 
