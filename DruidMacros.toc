@@ -12,5 +12,6 @@
 Migration.lua
 Profiles.lua
 Registry.lua
+Layout.lua
 Core.lua
 Options.lua
