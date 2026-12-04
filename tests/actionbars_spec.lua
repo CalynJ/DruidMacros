@@ -82,16 +82,25 @@ local upgrades = manager.UpgradeManagedRanks(db, registry)
 assert(upgrades == 1 and actions[75].id == 105, "managed spell should upgrade in place")
 assert(actions[74].id == 88, "unmanaged buttons must not be rank-upgraded")
 
--- Profiles sharing an action page must not release each other's buttons.
+-- Profiles sharing an action page must not release or replace each other's buttons.
+-- Clear the prior player-owned replacement from the earlier release test.
+actions[73] = nil
 local catOwned = { visible = {
     { id = "spell:cat-claw", name = "Claw", spellID = 110, mode = "spell" },
 } }
 manager.Apply("cat", catOwned, db)
 local prowlEmpty = { visible = {} }
-manager.Apply("prowl", prowlEmpty, db)
-assert(actions[73] and actions[73].id == 110,
+local prowlResult = manager.Apply("prowl", prowlEmpty, db)
+assert(prowlResult and actions[73] and actions[73].id == 110,
     "applying Prowl must not release Cat-owned buttons on the shared page")
 assert(db.managedSlots[73].profile == "cat", "shared-page ownership must retain its profile")
+local prowlConflict = { visible = {
+    { id = "spell:prowl-opener", name = "Prowl Opener", spellID = 111, mode = "spell" },
+} }
+local conflictResult = manager.Apply("prowl", prowlConflict, db)
+assert(conflictResult and actions[73].id == 110,
+    "Prowl must not replace an action owned by Cat")
+assert(#conflictResult.conflicts == 1, "cross-profile occupied slot should be reported as a conflict")
 
 -- Expanded density must place up to thirteen entries, not remain capped at eight.
 db.settings = { layoutDensity = "expanded" }
