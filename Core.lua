@@ -678,6 +678,30 @@ local function AssignSuggestedKeys()
 end
 DM.AssignSuggestedKeys = AssignSuggestedKeys
 
+-- Print a proposed layout without changing any action buttons or bindings.
+function DM:PreviewLayout(profileID)
+    profileID = profileID or "cat"
+    if not ns.Layout or not ns.Registry then
+        print("|cffff7d0aDruidMacros:|r layout planner is unavailable.")
+        return
+    end
+    ScanSpellbook()
+    ns.Registry.Build(classSpells, classOrder)
+    local plan, err = ns.Layout.Build(profileID, ns.Registry.GetAll(), self.db)
+    if not plan then
+        print("|cffff7d0aDruidMacros:|r " .. tostring(err))
+        return
+    end
+    print("|cffff7d0aDruidMacros|r " .. profileID .. " preview (" .. plan.density .. "):")
+    for _, ability in ipairs(plan.visible) do
+        print("  " .. tostring(ability.suggestedKey or "?") .. "  " .. ability.name
+            .. "  [" .. ability.mode .. "]")
+    end
+    if #plan.overflow > 0 then
+        print("  +" .. tostring(#plan.overflow) .. " more learned abilities in the library/overflow.")
+    end
+end
+
 function DM:SetEnabled(id, on)
     self.db.enabled[id] = on and true or false
     self:Sync()
@@ -735,6 +759,8 @@ SlashCmdList.DRUIDMACROS = function(msg)
         DM:Sync(); print("|cffff7d0aDruidMacros:|r macros rebuilt.")
     elseif msg == "bars" then
         DM:ResetPlacement(); print("|cffff7d0aDruidMacros:|r putting macros on empty buttons of each form bar.")
+    elseif msg == "preview" or msg:match("^preview%s+") then
+        DM:PreviewLayout(msg:match("^preview%s+(%w+)"))
     elseif DM.OpenOptions then
         DM.OpenOptions()
     end
