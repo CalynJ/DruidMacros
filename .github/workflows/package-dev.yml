@@ -1,4 +1,5 @@
-name: Package DruidMacros development build\n# Validates managed placement ownership and specialization layout behavior.
+name: Package DruidMacros development build
+# Validates managed placement ownership and specialization layout behavior.
 
 on:
   push:
