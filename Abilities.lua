@@ -174,7 +174,7 @@ local function BuildPanel()
     intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     intro:SetWidth(620)
     intro:SetJustifyH("LEFT")
-    intro:SetText("Choose which learned abilities belong in each form profile and order the list. These settings currently drive the layout preview only; action-bar application and generated per-ability macros are not enabled yet. Excluded abilities remain learned and can be included again.")
+    intro:SetText("Choose which learned abilities belong in each form profile and order the list. Use /dmac preview <profile> to inspect a layout, /dmac apply <profile> to apply it, and /dmac release <profile> to remove only buttons still owned by DruidMacros. Empty slots may be claimed; occupied player buttons are never replaced. Spell or macro mode is selected per ability. Excluded abilities remain learned and can be included again.")
 
     local profileLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     profileLabel:SetPoint("TOPLEFT", intro, "BOTTOMLEFT", 0, -14)
