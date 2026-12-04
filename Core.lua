@@ -346,6 +346,7 @@ local function InitDB()
         if db.enabled[m.id] == nil then db.enabled[m.id] = true end
     end
     if ns.Profiles then ns.Profiles.Initialize(db) end
+    if db.settings.managedPlacementEnabled == nil then db.settings.managedPlacementEnabled = true end
     DM.db = db
 end
 
@@ -652,8 +653,12 @@ function DM:Sync()
         end
     end
     if bindingsDirty then SaveBindings(GetCurrentBindingSet()); bindingsDirty = false end
-    PlaceOnBars()
-    PlaceSpells()
+    -- 1.2.0 uses explicit, ownership-tracked layout application. Keep the
+    -- legacy placement engine available only for users who opt out of it.
+    if not db.settings.managedPlacementEnabled then
+        PlaceOnBars()
+        PlaceSpells()
+    end
     if DM.RefreshOptions then DM.RefreshOptions() end
 end
 
@@ -700,6 +705,49 @@ function DM:PreviewLayout(profileID)
     if #plan.overflow > 0 then
         print("  +" .. tostring(#plan.overflow) .. " more learned abilities in the library/overflow.")
     end
+end
+
+-- Apply the selected 1.2.0 profile. Existing untracked buttons are never
+-- replaced; only empty slots or actions still owned by this addon are eligible.
+function DM:ApplyManagedLayout(profileID)
+    profileID = profileID or "cat"
+    if not ns.ActionBars or not ns.Layout or not ns.Registry then
+        print("|cffff7d0aDruidMacros:|r managed layout modules are unavailable.")
+        return false
+    end
+    ScanSpellbook()
+    ns.Registry.Build(classSpells, classOrder)
+    local plan, err = ns.Layout.Build(profileID, ns.Registry.GetAll(), self.db)
+    if not plan then
+        print("|cffff7d0aDruidMacros:|r " .. tostring(err))
+        return false
+    end
+    local ok, result = ns.ActionBars.Apply(profileID, plan, self.db)
+    if not ok then
+        print("|cffff7d0aDruidMacros:|r " .. tostring(result))
+        return false
+    end
+    print("|cffff7d0aDruidMacros:|r " .. profileID .. " layout applied. Placed "
+        .. tostring(result.placed) .. ", skipped " .. tostring(result.skipped)
+        .. ", released " .. tostring(result.released) .. ".")
+    if #result.conflicts > 0 then
+        print("|cffff7d0aDruidMacros:|r " .. tostring(#result.conflicts)
+            .. " occupied or unsupported slot(s) were left unchanged.")
+    end
+    return true, result
+end
+
+function DM:ReleaseManagedLayout(profileID)
+    if not ns.ActionBars then return false end
+    local ok, result = ns.ActionBars.Release(profileID, self.db)
+    if ok then
+        print("|cffff7d0aDruidMacros:|r released " .. tostring(result.released)
+            .. " managed slot(s); preserved " .. tostring(result.preserved)
+            .. " changed or player-owned slot(s).")
+    else
+        print("|cffff7d0aDruidMacros:|r " .. tostring(result))
+    end
+    return ok, result
 end
 
 function DM:SetEnabled(id, on)
@@ -761,6 +809,10 @@ SlashCmdList.DRUIDMACROS = function(msg)
         DM:ResetPlacement(); print("|cffff7d0aDruidMacros:|r putting macros on empty buttons of each form bar.")
     elseif msg == "preview" or msg:match("^preview%s+") then
         DM:PreviewLayout(msg:match("^preview%s+(%w+)"))
+    elseif msg == "apply" or msg:match("^apply%s+") then
+        DM:ApplyManagedLayout(msg:match("^apply%s+(%w+)") or "cat")
+    elseif msg == "release" or msg:match("^release%s+") then
+        DM:ReleaseManagedLayout(msg:match("^release%s+(%w+)"))
     elseif msg == "abilities" and DM.OpenAbilityOptions then
         DM.OpenAbilityOptions()
     elseif DM.OpenOptions then
