@@ -226,7 +226,8 @@ function DM.CreateOptions()
     help:SetText(GREY .. "Your main bar (number keys 1 to =) changes with your form: caster, Cat/Prowl, and Bear use their respective action pages. "
         .. "Prowl openers share the Cat page; Moonkin uses the normal caster page. Bear spells go on the Bear page, Cat spells on the Cat page, and other spells use the caster page with Bottom Left/Bottom Right overflow. "
         .. "Forms stay on your stance bar. Only empty buttons are used. New spells are currently added automatically, and new ranks replace old ones in place. "
-        .. "If you heal with lower ranks on purpose, untick \"highest rank\". To place a macro yourself: type /macro and drag the \"DM\" macro onto a button.|r")
+        .. "If you heal with lower ranks on purpose, untick \"highest rank\". To preview the new non-destructive layout planner, type /dmac preview cat (or bear, caster, travel). "
+        .. "To place a macro yourself: type /macro and drag the \"DM\" macro onto a button.|r")
 
     local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", help, "BOTTOMLEFT", 0, -10)
