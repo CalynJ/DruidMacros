@@ -82,4 +82,39 @@ local upgrades = manager.UpgradeManagedRanks(db, registry)
 assert(upgrades == 1 and actions[75].id == 105, "managed spell should upgrade in place")
 assert(actions[74].id == 88, "unmanaged buttons must not be rank-upgraded")
 
+-- Hybrid macro mode creates an addon-namespaced macro, but never rewrites a
+-- generated macro after the player edits its body.
+local macros = {}
+_G.GetMacroIndexByName = function(name)
+    for index, macro in ipairs(macros) do
+        if macro.name == name then return index end
+    end
+    return 0
+end
+_G.GetMacroInfo = function(index)
+    local macro = macros[index]
+    if macro then return macro.name, macro.icon, macro.body end
+end
+_G.GetNumMacros = function() return 0, #macros end
+_G.CreateMacro = function(name, icon, body)
+    macros[#macros + 1] = { name = name, icon = icon, body = body }
+    return #macros
+end
+_G.EditMacro = function(index, name, icon, body)
+    macros[index] = { name = name, icon = icon, body = body }
+end
+_G.PickupMacro = function(id) cursor = { kind = "macro", id = id } end
+
+local macroLayout = { visible = {
+    { id = "spell:rejuvenation", name = "Rejuvenation", spellID = 106, mode = "macro", slot = 76 },
+} }
+local macroApplied = manager.Apply("cat", macroLayout, db)
+assert(macroApplied and actions[76].kind == "macro", "macro mode should place a generated macro")
+assert(macros[1].body:find("/cast Rejuvenation", 1, true), "generated macro should cast its ability")
+local editedBody = "#showtooltip\\n/say my custom macro"
+macros[1].body = editedBody
+local macroRetry = manager.Apply("cat", macroLayout, db)
+assert(macroRetry and macros[1].body == editedBody, "player-edited generated macro must not be overwritten")
+assert(actions[76].kind == "macro", "the existing managed macro button should be preserved")
+
 print("DruidMacros managed action-bar tests passed")
