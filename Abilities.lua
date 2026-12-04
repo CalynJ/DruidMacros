@@ -30,15 +30,22 @@ local function OrderMap(p)
     return map
 end
 
-local function MoveAbility(p, id, delta)
+local function MoveAbility(p, id, delta, sorted)
     local order, found = p.order, nil
+    -- Materialize the current recommended order the first time the player
+    -- customizes it, then append newly learned abilities as they appear.
+    local present = {}
+    for _, value in ipairs(order) do present[value] = true end
+    for _, ability in ipairs(sorted or {}) do
+        if not present[ability.id] then
+            order[#order + 1] = ability.id
+            present[ability.id] = true
+        end
+    end
     for i, value in ipairs(order) do
         if value == id then found = i; break end
     end
-    if not found then
-        order[#order + 1] = id
-        found = #order
-    end
+    if not found then return end
     local target = math.max(1, math.min(#order, found + delta))
     if target == found then return end
     table.remove(order, found)
@@ -120,12 +127,12 @@ local function Refresh()
         includeButton:SetPoint("LEFT", modeButton, "RIGHT", 5, 0)
 
         local up = Button(row, "Up", 42, function()
-            MoveAbility(p, ability.id, -1)
+            MoveAbility(p, ability.id, -1, sorted)
             Refresh()
         end)
         up:SetPoint("LEFT", includeButton, "RIGHT", 5, 0)
         local down = Button(row, "Down", 48, function()
-            MoveAbility(p, ability.id, 1)
+            MoveAbility(p, ability.id, 1, sorted)
             Refresh()
         end)
         down:SetPoint("LEFT", up, "RIGHT", 3, 0)
