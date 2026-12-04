@@ -241,7 +241,8 @@ events:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" then
         if DM.db then BuildPanel(); Refresh() end
     elseif panel and panel:IsShown() then
-        if DM.Sync then DM:Sync() end
+        -- Core owns spell/talent synchronization and coalesces it after the
+        -- event. The panel only refreshes its presentation.
         Refresh()
     end
 end)
