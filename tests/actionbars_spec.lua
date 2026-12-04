@@ -70,4 +70,16 @@ local releaseBear, bearResult = manager.Release("bear", db)
 assert(releaseBear and bearResult.released == 1)
 assert(actions[97] == nil, "owned action should be cleared on release")
 
+-- Highest-rank refresh updates only an addon-managed spell button.
+local rankLayout = { visible = {
+    { id = "spell:wrath", name = "Wrath", spellID = 104, mode = "spell", slot = 75 },
+} }
+manager.Apply("cat", rankLayout, db)
+local registry = { Get = function(id)
+    if id == "spell:wrath" then return { spellID = 105 } end
+end }
+local upgrades = manager.UpgradeManagedRanks(db, registry)
+assert(upgrades == 1 and actions[75].id == 105, "managed spell should upgrade in place")
+assert(actions[74].id == 88, "unmanaged buttons must not be rank-upgraded")
+
 print("DruidMacros managed action-bar tests passed")
