@@ -14,8 +14,11 @@ ns.Profiles.Initialize(db)
 local spells = {
     Claw = 1, Rake = 2, Shred = 3, Prowl = 4,
     Maul = 5, Growl = 6, Wrath = 7, Rejuvenation = 8,
+    ["Healing Touch"] = 9, Regrowth = 10, Swiftmend = 11,
+    Starfire = 12, Moonfire = 13, ["Insect Swarm"] = 14,
 }
-local order = { "Claw", "Rake", "Shred", "Prowl", "Maul", "Growl", "Wrath", "Rejuvenation" }
+local order = { "Claw", "Rake", "Shred", "Prowl", "Maul", "Growl", "Wrath",
+    "Rejuvenation", "Healing Touch", "Regrowth", "Swiftmend", "Starfire", "Moonfire", "Insect Swarm" }
 local abilities = ns.Registry.Build(spells, order)
 
 local cat = assert(ns.Layout.Build("cat", abilities, db))
@@ -41,6 +44,14 @@ db.settings.layoutDensity = "expanded"
 local expanded = assert(ns.Layout.Build("cat", abilities, db))
 assert(#expanded.visible == #expanded.all, "expanded layout should show all eligible abilities")
 assert(#expanded.overflow == 0, "expanded layout should not overflow this fixture")
+
+local restoration = assert(ns.Layout.Build("restoration", abilities, db))
+assert(restoration.visible[1].name == "Healing Touch", "Restoration priorities should surface Healing Touch first")
+assert(restoration.visible[2].name == "Rejuvenation", "Restoration priorities should surface Rejuvenation next")
+
+local balance = assert(ns.Layout.Build("balance", abilities, db))
+assert(balance.visible[1].name == "Wrath", "Balance priorities should surface Wrath first")
+assert(balance.visible[2].name == "Starfire", "Balance priorities should surface Starfire next")
 
 local bear = assert(ns.Layout.Build("bear", abilities, db))
 for _, item in ipairs(bear.all) do
