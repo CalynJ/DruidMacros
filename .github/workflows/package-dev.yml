@@ -1,0 +1,38 @@
+name: Package DruidMacros development build
+
+on:
+  push:
+    branches:
+      - feature/1.2.0-foundation
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lua 5.1 parser
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1
+      - name: Validate Lua syntax
+        run: |
+          for file in *.lua; do
+            echo "Checking $file"
+            luac5.1 -p "$file"
+          done
+      - name: Build CurseForge-compatible ZIP
+        run: |
+          mkdir -p dist/DruidMacros
+          cp *.lua *.toc dist/DruidMacros/
+          cp README.md CHANGELOG.md LICENSE dist/DruidMacros/
+          test -f dist/DruidMacros/DruidMacros.toc
+          test "$(basename dist/DruidMacros)" = "$(basename dist/DruidMacros/DruidMacros.toc .toc)"
+          cd dist
+          zip -r ../DruidMacros-1.2.0-alpha.1.zip DruidMacros
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: DruidMacros-1.2.0-alpha.1
+          path: DruidMacros-1.2.0-alpha.1.zip
+          if-no-files-found: error
