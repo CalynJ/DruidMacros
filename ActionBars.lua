@@ -150,7 +150,7 @@ function ActionBars.Build(profileID, layout, db)
             local currentKind, currentID = GetActionInfo(slot)
             local owned = db.managedSlots[slot]
             local op = { slot = slot, abilityID = entry.id, name = entry.name }
-            local ownedHere = owned and SameAction(slot, owned)
+            local ownedHere = owned and owned.profile == profileID and SameAction(slot, owned)
             local empty = IsEmpty(slot)
 
             -- Do not even allocate a generated macro for a player-owned slot.
