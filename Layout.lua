@@ -78,7 +78,7 @@ function Layout.Build(profileID, abilities, db)
 
     local settings = db.settings or {}
     local density = settings.layoutDensity or "compact"
-    local limit = density == "expanded" and 13 or 6
+    local limit = density == "expanded" and 13 or 8
     local visible, overflow = {}, {}
     local keys = (ns.Profiles and ns.Profiles.definitions[profileID]
         and ns.Profiles.definitions[profileID].keys)
