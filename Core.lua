@@ -761,6 +761,8 @@ SlashCmdList.DRUIDMACROS = function(msg)
         DM:ResetPlacement(); print("|cffff7d0aDruidMacros:|r putting macros on empty buttons of each form bar.")
     elseif msg == "preview" or msg:match("^preview%s+") then
         DM:PreviewLayout(msg:match("^preview%s+(%w+)"))
+    elseif msg == "abilities" and DM.OpenAbilityOptions then
+        DM.OpenAbilityOptions()
     elseif DM.OpenOptions then
         DM.OpenOptions()
     end
