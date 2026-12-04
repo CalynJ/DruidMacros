@@ -46,11 +46,25 @@ function Profiles.Initialize(db)
             db.profiles[id] = profile
         end
         profile.order = profile.order or {}
+        profile.priorityOverrides = profile.priorityOverrides or {}
+        profile.slotAssignments = profile.slotAssignments or {}
         profile.keyOverrides = profile.keyOverrides or {}
         profile.modeByAbility = profile.modeByAbility or {}
         profile.excluded = profile.excluded or {}
         if profile.customized == nil then profile.customized = false end
     end
+    -- Prowl has independent logical priorities, but resolves to Cat's action page.
+    local prowl = db.profiles.prowl
+    if type(prowl) ~= "table" then
+        prowl = {}
+        db.profiles.prowl = prowl
+    end
+    prowl.order = prowl.order or {}
+    prowl.priorityOverrides = prowl.priorityOverrides or {}
+    prowl.slotAssignments = prowl.slotAssignments or {}
+    prowl.keyOverrides = prowl.keyOverrides or {}
+    prowl.modeByAbility = prowl.modeByAbility or {}
+    prowl.excluded = prowl.excluded or {}
     db.settings = db.settings or {}
     local settings = db.settings
     if settings.bindingMode == nil then settings.bindingMode = "hybrid" end
