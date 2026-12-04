@@ -170,7 +170,7 @@ local function BuildPanel()
     intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     intro:SetWidth(620)
     intro:SetJustifyH("LEFT")
-    intro:SetText("Choose which learned abilities belong in each form profile, change spell/macro preference, and order the list. Excluded abilities remain learned and can be included again.")
+    intro:SetText("Choose which learned abilities belong in each form profile and order the list. These settings currently drive the layout preview only; action-bar application and generated per-ability macros are not enabled yet. Excluded abilities remain learned and can be included again.")
 
     local profileLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     profileLabel:SetPoint("TOPLEFT", intro, "BOTTOMLEFT", 0, -14)
