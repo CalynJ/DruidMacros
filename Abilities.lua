@@ -9,7 +9,7 @@ local labels = {
     cat = "Cat", prowl = "Prowl", bear = "Bear",
     caster = "Caster", travel = "Travel",
 }
-local panel, scrollChild, rows
+local panel, scrollChild, rows, category
 local activeProfile = "cat"
 
 local function ProfileData(id)
@@ -211,12 +211,22 @@ local function BuildPanel()
     scroll:SetScrollChild(scrollChild)
 
     panel:SetScript("OnShow", Refresh)
-    if InterfaceOptions_AddCategory then InterfaceOptions_AddCategory(panel)
+    if InterfaceOptions_AddCategory then
+        InterfaceOptions_AddCategory(panel)
     elseif Settings and Settings.RegisterCanvasLayoutCategory then
-        local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
+        category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
         Settings.RegisterAddOnCategory(category)
     end
     DM.RefreshAbilityOptions = Refresh
+    DM.OpenAbilityOptions = function()
+        if not panel then BuildPanel() end
+        if Settings and Settings.OpenToCategory and category then
+            Settings.OpenToCategory(category:GetID())
+        elseif InterfaceOptionsFrame_OpenToCategory then
+            InterfaceOptionsFrame_OpenToCategory(panel)
+            InterfaceOptionsFrame_OpenToCategory(panel)
+        end
+    end
 end
 
 local events = CreateFrame("Frame")
