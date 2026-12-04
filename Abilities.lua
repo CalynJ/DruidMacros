@@ -4,10 +4,10 @@
 local ADDON, ns = ...
 local DM = ns.DM
 
-local profiles = { "cat", "prowl", "bear", "caster", "travel" }
+local profiles = { "cat", "prowl", "bear", "caster", "balance", "restoration", "travel" }
 local labels = {
     cat = "Cat", prowl = "Prowl", bear = "Bear",
-    caster = "Caster", travel = "Travel",
+    caster = "Caster", balance = "Balance", restoration = "Restoration", travel = "Travel",
 }
 local panel, scrollChild, rows, category
 local activeProfile = "cat"
@@ -89,9 +89,11 @@ local function Refresh()
     table.sort(sorted, function(a, b)
         local ai, bi = order[a.id] or math.huge, order[b.id] or math.huge
         if ai ~= bi then return ai < bi end
-        if (a.defaultPriority or 70) ~= (b.defaultPriority or 70) then
-            return (a.defaultPriority or 70) < (b.defaultPriority or 70)
-        end
+        local ap = (a.priorityByProfile and a.priorityByProfile[activeProfile]
+            and a.priorityByProfile[activeProfile][a.name]) or a.defaultPriority or 70
+        local bp = (b.priorityByProfile and b.priorityByProfile[activeProfile]
+            and b.priorityByProfile[activeProfile][b.name]) or b.defaultPriority or 70
+        if ap ~= bp then return ap < bp end
         return (a.learnedOrder or 9999) < (b.learnedOrder or 9999)
     end)
 
@@ -138,7 +140,9 @@ local function Refresh()
         down:SetPoint("LEFT", up, "RIGHT", 3, 0)
 
         local priority = MakeText(row, "ARTWORK", "GameFontHighlightSmall", "LEFT", row, 505, 0, 70)
-        priority:SetText("P" .. tostring(ability.defaultPriority or 70))
+        local displayPriority = (ability.priorityByProfile and ability.priorityByProfile[activeProfile]
+            and ability.priorityByProfile[activeProfile][ability.name]) or ability.defaultPriority or 70
+        priority:SetText("P" .. tostring(displayPriority))
         if index == 1 then up:Disable() end
         if index == #sorted then down:Disable() end
         if excluded then
