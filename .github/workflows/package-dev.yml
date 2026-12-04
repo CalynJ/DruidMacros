@@ -3,7 +3,7 @@ name: Package DruidMacros development build
 on:
   push:
     branches:
-      - feature/1.2.0-foundation
+      - feature/1.2.0-managed-placement
   workflow_dispatch:
 
 jobs:
@@ -22,7 +22,7 @@ jobs:
             luac5.1 -p "$file"
           done
       - name: Test layout planner
-        run: lua5.1 tests/layout_spec.lua
+        run: lua5.1 tests/layout_spec.lua\n          lua5.1 tests/actionbars_spec.lua
       - name: Build CurseForge-compatible ZIP
         run: |
           mkdir -p dist/DruidMacros
