@@ -5,7 +5,7 @@ local ADDON, ns = ...
 local Profiles = {}
 ns.Profiles = Profiles
 
-Profiles.order = { "cat", "bear", "caster", "travel" }
+Profiles.order = { "cat", "bear", "caster", "balance", "restoration", "travel" }
 Profiles.definitions = {
     cat = {
         label = "Cat",
@@ -20,6 +20,16 @@ Profiles.definitions = {
     caster = {
         label = "Caster",
         description = "Balance, healing, and caster utility.",
+        keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "F1", "F2" },
+    },
+    balance = {
+        label = "Balance",
+        description = "Balance damage, control, and Moonkin abilities. Shares the caster action page.",
+        keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "F1", "F2" },
+    },
+    restoration = {
+        label = "Restoration",
+        description = "Healing, dispels, and support. Shares the caster action page.",
         keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "F1", "F2" },
     },
     travel = {
