@@ -151,6 +151,33 @@ function ActionBars.Build(profileID, layout, db)
     return { profile = profileID, plan = plan, conflicts = conflicts, releases = releases }
 end
 
+-- Rank upgrades are allowed only for spell actions still matching an
+-- ownership record. Unmanaged buttons and macros are never touched.
+function ActionBars.UpgradeManagedRanks(db, registry)
+    if not db or not db.managedSlots or not registry or not registry.Get then return 0 end
+    if InCombatLockdown and InCombatLockdown() then return 0 end
+    local upgraded = 0
+    for slot, record in pairs(db.managedSlots) do
+        local numericSlot = tonumber(slot) or slot
+        if record.kind == "spell" and SameAction(numericSlot, record) then
+            local ability = registry.Get(record.abilityID)
+            if ability and ability.spellID and ability.spellID ~= record.actionID then
+                if Pickup("spell", ability.spellID) then
+                    PlaceAction(numericSlot)
+                    ClearCursor()
+                    local updated = { kind = "spell", actionID = ability.spellID,
+                        abilityID = record.abilityID, profile = record.profile }
+                    if SameAction(numericSlot, updated) then
+                        db.managedSlots[slot] = updated
+                        upgraded = upgraded + 1
+                    end
+                end
+            end
+        end
+    end
+    return upgraded
+end
+
 function ActionBars.Apply(profileID, layout, db)
     if InCombatLockdown and InCombatLockdown() then
         ActionBars.pending = { profile = profileID, layout = layout, db = db }
