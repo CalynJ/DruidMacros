@@ -23,9 +23,9 @@ jobs:
             luac5.1 -p "$file"
           done
       - name: Test layout planner
-        run: |
-          lua5.1 tests/layout_spec.lua
-          lua5.1 tests/actionbars_spec.lua
+        run: lua5.1 tests/layout_spec.lua
+      - name: Test action bar placement
+        run: lua5.1 tests/actionbars_spec.lua
       - name: Build CurseForge-compatible ZIP
         run: |
           mkdir -p dist/DruidMacros
