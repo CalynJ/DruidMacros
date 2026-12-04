@@ -642,7 +642,12 @@ function DM:Sync()
             local ok, err = UpsertMacro(m, body)
             st.ok, st.note = ok, err
             local key = db.keys[m.id]
-            if ok and key and key ~= "" then
+            if db.settings.managedPlacementEnabled then
+                -- 1.2.0 uses the action button's existing key, which naturally
+                -- follows the active form page. Release legacy direct macro
+                -- bindings but retain their saved preferences for legacy mode.
+                if key and key ~= "" then self:ReleaseKey(key, m) end
+            elseif ok and key and key ~= "" then
                 if claimed[key] then
                     st.clash = claimed[key].name
                 else
