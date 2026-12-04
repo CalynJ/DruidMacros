@@ -45,7 +45,7 @@ local function EnsureAbilityMacro(entry, db)
             return nil, "Generated macro name is already in use: " .. name
         end
     end
-    local body = "#showtooltip\\n/cast " .. tostring(entry.name)
+    local body = "#showtooltip\n/cast " .. tostring(entry.name)
     local index = GetMacroIndexByName(name)
     if index and index > 0 then
         local _, _, oldBody = GetMacroInfo(index)
