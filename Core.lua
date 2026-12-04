@@ -626,6 +626,12 @@ function DM:Sync()
     ScanSpellbook()
     if ns.Registry then ns.Registry.Build(classSpells, classOrder) end
     local db = self.db
+    if db.settings.managedPlacementEnabled and db.upgradeRanks and ns.ActionBars then
+        local upgraded = ns.ActionBars.UpgradeManagedRanks(db, ns.Registry)
+        if upgraded > 0 then
+            print("|cffff7d0aDruidMacros:|r upgraded " .. tostring(upgraded) .. " managed spell rank(s).")
+        end
+    end
     local claimed = {} -- key -> macro, so two live roles can't fight over one key
     for _, m in ipairs(DM.macros) do
         local st = { ok = false }
@@ -806,7 +812,9 @@ SlashCmdList.DRUIDMACROS = function(msg)
     if msg == "sync" then
         DM:Sync(); print("|cffff7d0aDruidMacros:|r macros rebuilt.")
     elseif msg == "bars" then
-        DM:ResetPlacement(); print("|cffff7d0aDruidMacros:|r putting macros on empty buttons of each form bar.")
+        DM:ApplyManagedLayout("cat")
+        DM:ApplyManagedLayout("bear")
+        DM:ApplyManagedLayout("caster")
     elseif msg == "preview" or msg:match("^preview%s+") then
         DM:PreviewLayout(msg:match("^preview%s+(%w+)"))
     elseif msg == "apply" or msg:match("^apply%s+") then
