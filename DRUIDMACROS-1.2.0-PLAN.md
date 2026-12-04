@@ -9,8 +9,10 @@ Development branch: `feature/1.2.0-foundation`
 
 - Hybrid mode: every ability can use an individual spell button or an addon-generated macro.
 - Numeric-first suggested bindings.
-- Independent Cat, Bear, Caster, and Travel profiles, with Prowl treated as a Cat-form state rather than a separate action page.
+- Independent Cat, Bear, Balance, Restoration, Caster, and Travel profiles, with Balance and Restoration resolving to the normal caster action page and Prowl treated as a Cat-form state rather than a separate action page.
 - User-editable ability priority and placement.
+- Managed action-bar ownership records; only empty slots or actions still exactly matching an addon ownership record may be changed.
+- Per-ability spell or generated-macro selection; generated macros are retained rather than deleting anything a player may have repurposed.
 - Preserve 1.1.1 macro generation, role toggles, rank upgrades, empty-slot-only placement, and binding restoration.
 
 ## Source audit findings
@@ -147,7 +149,7 @@ Each ability has a stable ID, spell ID/name, learned rank, logical profile, role
 - Test low-level and max-level characters.
 - Test spell learning, rank upgrades, and talent changes.
 - Test Cat/Prowl page behavior and Bear page behavior in the live client.
-- Test default bars and Bartender.
+- Test default bars and the user's current action-bar setup.
 - Test combat lockdown and queued changes.
 - Test user-customized buttons, dragged-off actions, and occupied keys.
 - Publish only after no existing 1.1.1 behavior regresses.
