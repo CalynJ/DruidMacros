@@ -51,7 +51,11 @@ function Layout.Build(profileID, abilities, db)
             eligible = true
         end
         local excluded = OverlayValue(base, profile, "excluded", ability.id)
-        if eligible and not excluded then
+        local assignedSlot = OverlayValue(base, profile, "slotAssignments", ability.id)
+        -- Forms are already available on the druid stance bar. Keep them in
+        -- the library, but don't duplicate them in the primary action layout
+        -- unless the player explicitly assigns a slot.
+        if eligible and not excluded and (ability.category ~= "form" or assignedSlot ~= nil) then
             entries[#entries + 1] = {
                 id = ability.id,
                 name = ability.name,
@@ -64,7 +68,7 @@ function Layout.Build(profileID, abilities, db)
                 customOrder = overlayOrder[ability.id] or order[ability.id] or math.huge,
                 mode = OverlayValue(base, profile, "modeByAbility", ability.id)
                     or ability.mode or "spell",
-                slot = OverlayValue(base, profile, "slotAssignments", ability.id),
+                slot = assignedSlot,
                 key = OverlayValue(base, profile, "keyOverrides", ability.id),
                 learnedOrder = ability.learnedOrder or 9999,
             }
