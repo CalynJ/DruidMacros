@@ -32,9 +32,26 @@ local UTILITY = Set({
     "Remove Curse", "Cure Poison", "Abolish Poison", "Rebirth", "Revive",
     "Innervate", "Hibernate", "Soothe Animal", "Faerie Fire",
 })
+local SHARED_FERAL = Set({ "Faerie Fire (Feral)" })
+
+-- Lower numbers are recommended earlier in a compact layout. These are
+-- broad functional defaults, not a level-specific or talent-specific rotation.
+local PRIORITY = {
+    ["Claw"] = 10, ["Rake"] = 20, ["Shred"] = 10, ["Rip"] = 30,
+    ["Ferocious Bite"] = 30, ["Tiger's Fury"] = 20,
+    ["Maul"] = 10, ["Swipe"] = 30, ["Growl"] = 20,
+    ["Demoralizing Roar"] = 40, ["Bash"] = 40, ["Enrage"] = 50,
+    ["Frenzied Regeneration"] = 40, ["Challenging Roar"] = 50,
+    ["Pounce"] = 20, ["Ravage"] = 20, ["Prowl"] = 60,
+    ["Dash"] = 50, ["Cower"] = 60,
+    ["Healing Touch"] = 20, ["Rejuvenation"] = 20, ["Regrowth"] = 20,
+    ["Wrath"] = 10, ["Starfire"] = 10, ["Moonfire"] = 20,
+    ["Insect Swarm"] = 20,
+}
 
 local function Classify(name)
     if FORMS[name] then return "form", { "cat", "bear", "caster", "travel" } end
+    if SHARED_FERAL[name] then return "shared-feral", { "cat", "bear" } end
     if CAT[name] then return "cat", { "cat", "prowl" } end
     if BEAR[name] then return "bear", { "bear" } end
     if UTILITY[name] then return "utility", { "cat", "bear", "caster", "travel" } end
@@ -48,11 +65,14 @@ function Registry.Build(classSpells, classOrder)
         if spellID then
             local category, profiles = Classify(name)
             abilities[#abilities + 1] = {
-                id = "spell:" .. tostring(spellID),
+                -- Name-based identity survives rank upgrades, while spellID
+                -- always points at the highest rank currently learned.
+                id = "spell:" .. string.lower(name),
                 spellID = spellID,
                 name = name,
                 category = category,
                 profiles = profiles,
+                defaultPriority = PRIORITY[name] or 70,
                 learnedOrder = index,
                 enabled = true,
                 mode = "spell",
