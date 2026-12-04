@@ -39,6 +39,22 @@ local function EnsureAbilityMacro(entry, db)
         return nil, "Macro APIs are unavailable"
     end
     db.abilityMacros = db.abilityMacros or {}
+    -- Reuse a catalogue macro only when its live body still matches the
+    -- addon-generated definition. Never adopt or rewrite a player's macro.
+    local addon = ns.DM
+    if addon and addon.macros then
+        for _, macro in ipairs(addon.macros) do
+            if macro.name == entry.name then
+                local index = GetMacroIndexByName("DM " .. macro.name)
+                local status = addon.status and addon.status[macro.id]
+                if index and index > 0 and status and status.body then
+                    local _, _, existingBody = GetMacroInfo(index)
+                    if existingBody == status.body then return index end
+                end
+            end
+        end
+    end
+
     local name = db.abilityMacros[entry.id]
     if not name then
         name = "DM" .. MacroToken(entry.id)
