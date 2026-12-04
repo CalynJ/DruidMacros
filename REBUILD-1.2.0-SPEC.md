@@ -119,6 +119,21 @@ Before release, use a level-35 character as a mandatory test profile. The Cat pr
 
 Also test a fresh low-level druid and a max-level druid so the system scales in both directions.
 
+## Screenshot-based baseline: level 35
+
+User-provided photos show the live layout across multiple druid forms. Observable details:
+- The prominent central action area is arranged as two rows of six buttons, visibly labeled F1–F12.
+- A separate, much smaller row sits beneath those rows and carries numeric labels.
+- Several DruidMacros entries are visibly grouped toward the right side of that smaller row; readable abbreviations include portions of Travel, CatShift, Maul, and Growl macro names.
+- Across the photographed form states, the prominent F-key rows appear visually similar; the smaller lower row shows some variation.
+- The photos do not provide enough clarity to positively identify every spell icon or every key assignment. Do not infer exact spell identities from these images.
+
+Design implications:
+- Do not assume the user's primary reachable keys are the F1–F12 row. The requested numeric-first layout needs to be designed around the actual key labels and the user's preferred bindings, not merely the visual position of a Bartender bar.
+- Treat the compact bottom row as a constrained resource; do not use it as a dumping ground for every generated macro and learned spell.
+- The level-35 acceptance test must be performed with the user's actual Bartender arrangement, not only the default Blizzard action bars.
+- The implementation must distinguish visual bar placement from the actual binding mapping. Confirm the bar addon's paging and keybinding behavior before writing to action slots.
+
 ## Migration
 
 Do not blindly migrate every old auto-placement into the new layout. Preserve old macro definitions, enabled/role settings, key backups, and user binding intent. Present a one-time migration choice:
