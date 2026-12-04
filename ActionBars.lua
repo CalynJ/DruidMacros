@@ -24,14 +24,50 @@ local function ProfilePage(profileID)
     return ActionBars.pages[profileID] or ActionBars.pages.caster
 end
 
-local function DesiredAction(entry)
-    if entry.mode == "macro" then
-        local name = "DM " .. tostring(entry.name or "")
-        local macroID = GetMacroIndexByName(name)
-        if macroID and macroID > 0 then
-            return "macro", macroID
+local function MacroToken(id)
+    local hash = 17
+    for index = 1, #id do
+        hash = (hash * 31 + string.byte(id, index)) % 1000000
+    end
+    return string.format("%06d", hash)
+end
+
+local function EnsureAbilityMacro(entry, db)
+    if not GetMacroIndexByName or not CreateMacro or not GetNumMacros then
+        return nil, "Macro APIs are unavailable"
+    end
+    db.abilityMacros = db.abilityMacros or {}
+    local name = db.abilityMacros[entry.id]
+    if not name then
+        name = "DM" .. MacroToken(entry.id)
+        local collision = GetMacroIndexByName(name)
+        if collision and collision > 0 then
+            return nil, "Generated macro name is already in use: " .. name
         end
-        return nil, nil, "No generated macro exists for " .. tostring(entry.name)
+    end
+    local body = "#showtooltip\\n/cast " .. tostring(entry.name)
+    local index = GetMacroIndexByName(name)
+    if index and index > 0 then
+        local _, _, oldBody = GetMacroInfo(index)
+        if oldBody ~= body then EditMacro(index, name, 134400, body) end
+    else
+        local _, characterCount = GetNumMacros()
+        if characterCount >= (MAX_CHARACTER_MACROS or 18) then
+            return nil, "No free character macro slots"
+        end
+        CreateMacro(name, 134400, body, true)
+        index = GetMacroIndexByName(name)
+        if not index or index == 0 then return nil, "Could not create macro for " .. entry.name end
+    end
+    db.abilityMacros[entry.id] = name
+    return index
+end
+
+local function DesiredAction(entry, db)
+    if entry.mode == "macro" then
+        local macroID, reason = EnsureAbilityMacro(entry, db)
+        if macroID then return "macro", macroID end
+        return nil, nil, reason
     end
     if not entry.spellID then
         return nil, nil, "No learned spell ID for " .. tostring(entry.name)
@@ -62,6 +98,7 @@ end
 local function EnsureDB(db)
     db.managedSlots = db.managedSlots or {}
     db.managedLayouts = db.managedLayouts or {}
+    db.abilityMacros = db.abilityMacros or {}
 end
 
 function ActionBars.Build(profileID, layout, db)
@@ -77,7 +114,7 @@ function ActionBars.Build(profileID, layout, db)
         if slot < page.first or slot > page.last then
             conflicts[#conflicts + 1] = { ability = entry.name, reason = "Assigned slot is outside this profile's action page" }
         else
-            local kind, actionID, reason = DesiredAction(entry)
+            local kind, actionID, reason = DesiredAction(entry, db)
             local currentKind, currentID = GetActionInfo(slot)
             local owned = db.managedSlots[slot]
             local op = { slot = slot, abilityID = entry.id, name = entry.name, kind = kind, actionID = actionID }
