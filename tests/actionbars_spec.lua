@@ -82,6 +82,28 @@ local upgrades = manager.UpgradeManagedRanks(db, registry)
 assert(upgrades == 1 and actions[75].id == 105, "managed spell should upgrade in place")
 assert(actions[74].id == 88, "unmanaged buttons must not be rank-upgraded")
 
+-- Profiles sharing an action page must not release each other's buttons.
+local catOwned = { visible = {
+    { id = "spell:cat-claw", name = "Claw", spellID = 110, mode = "spell" },
+} }
+manager.Apply("cat", catOwned, db)
+local prowlEmpty = { visible = {} }
+manager.Apply("prowl", prowlEmpty, db)
+assert(actions[73] and actions[73].id == 110,
+    "applying Prowl must not release Cat-owned buttons on the shared page")
+assert(db.managedSlots[73].profile == "cat", "shared-page ownership must retain its profile")
+
+-- Expanded density must place up to thirteen entries, not remain capped at eight.
+db.settings = { layoutDensity = "expanded" }
+local expandedEntries = { visible = {} }
+for i = 1, 13 do
+    expandedEntries.visible[i] = { id = "spell:expanded" .. i, name = "Expanded" .. i,
+        spellID = 200 + i, mode = "spell" }
+end
+local expandedResult = manager.Apply("bear", expandedEntries, db)
+assert(expandedResult and expandedResult.placed == 12,
+    "expanded layout should fill all twelve physical slots available on this page")
+
 -- Hybrid macro mode creates an addon-namespaced macro, but never rewrites a
 -- generated macro after the player edits its body.
 local macros = {}
@@ -116,5 +138,16 @@ macros[1].body = editedBody
 local macroRetry = manager.Apply("cat", macroLayout, db)
 assert(macroRetry and macros[1].body == editedBody, "player-edited generated macro must not be overwritten")
 assert(actions[76].kind == "macro", "the existing managed macro button should be preserved")
+assert(db.abilityMacroBodies["spell:rejuvenation"] ~= nil,
+    "macro body ownership table must be initialized and populated")
+
+-- Macro indices can shift when another macro is inserted. Ownership resolves
+-- by the stable macro name, then Apply repairs the action slot's new index.
+table.insert(macros, 1, { name = "Player Macro", icon = 1, body = "/say hello" })
+local shiftedIndex = GetMacroIndexByName(db.abilityMacros["spell:rejuvenation"])
+assert(shiftedIndex == 2, "fixture should shift the generated macro index")
+local shiftedApply = manager.Apply("cat", macroLayout, db)
+assert(shiftedApply and actions[76].id == shiftedIndex,
+    "managed macro button should follow its macro by name after index shifts")
 
 print("DruidMacros managed action-bar tests passed")
