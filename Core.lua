@@ -301,21 +301,19 @@ for i, m in ipairs(DM.macros) do m.order = i; DM.byId[m.id] = m end
 -- Form bars. Your main bar (keys 1 to =) shows a different set of 12 action
 -- slots in each form; these are the first slots of each set.
 DM.bars = {
-    { id = "caster",  label = "Caster",  first = 1   },
-    { id = "cat",     label = "Cat",     first = 73  },
-    { id = "prowl",   label = "Prowl",   first = 85  },
-    { id = "bear",    label = "Bear",    first = 97  },
-    { id = "moonkin", label = "Moonkin", first = 109 },
+    { id = "caster", label = "Caster", first = 1  },
+    { id = "cat",    label = "Cat",    first = 73 },
+    { id = "bear",   label = "Bear",   first = 97 },
 }
 DM.barById = {}
 for _, b in ipairs(DM.bars) do DM.barById[b.id] = b end
 
 -- Which form bars each role's macros go on (a macro can override with m.bars).
 DM.groupBars = {
-    all    = { "caster", "cat", "prowl", "bear", "moonkin" },
+    all    = { "caster", "cat", "bear" },
     healer = { "caster" },
-    ranged = { "caster", "moonkin" },
-    melee  = { "cat", "prowl" },
+    ranged = { "caster" },
+    melee  = { "cat" },
     tank   = { "bear" },
 }
 function DM:BarsFor(m) return m.bars or DM.groupBars[m.group] or {} end
@@ -444,7 +442,7 @@ end
 local function Set(list) local s = {} for _, v in ipairs(list) do s[v] = true end return s end
 local CAT_SPELLS = Set({ "Claw", "Rake", "Shred", "Rip", "Ferocious Bite", "Tiger's Fury", "Dash", "Cower",
     "Prowl", "Ravage", "Pounce", "Faerie Fire (Feral)", "Track Humanoids", "Feral Charge - Cat" })
-local PROWL_SPELLS = Set({ "Prowl", "Ravage", "Pounce", "Shred", "Dash" })
+-- Prowl-specific openers are part of the Cat profile and Cat action page.
 local BEAR_SPELLS = Set({ "Maul", "Swipe", "Growl", "Demoralizing Roar", "Bash", "Enrage", "Frenzied Regeneration",
     "Challenging Roar", "Feral Charge", "Feral Charge - Bear", "Faerie Fire (Feral)", "Primal Bite" })
 -- forms already live on the druid stance bar, so they aren't duplicated
@@ -457,7 +455,6 @@ local function SpellBars(name)
     if FORM_SPELLS[name] then return {} end
     local t = {}
     if CAT_SPELLS[name] then t[#t + 1] = DM.barById.cat end
-    if PROWL_SPELLS[name] then t[#t + 1] = DM.barById.prowl end
     if BEAR_SPELLS[name] then t[#t + 1] = DM.barById.bear end
     if #t == 0 then t[1] = "casterOrOverflow" end
     return t
