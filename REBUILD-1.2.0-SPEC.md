@@ -76,7 +76,17 @@ Profiles store their own ability priorities, spell-versus-macro choices, desired
 
 ### Hybrid keybinding model
 
-- Numeric-first defaults, with 1–6 as the primary suggested row and modifier rows optional.
+User-confirmed current habits: the player uses the number row from `1` through `-`, plus `F1` and `F2`. Preserve these as the starting binding vocabulary; do not force a modifier-heavy scheme.
+
+Recommended compact default:
+- `1–6`: primary/core rotation, ordered by frequency and importance.
+- `7–0`: secondary attacks and situational abilities.
+- `-`: defensive or emergency action, not a core rotation ability.
+- `F1–F2`: optional form-specific utility, opener, or lower-frequency actions.
+- Do not assign `=` or modifier combinations by default; leave them available for player preference.
+
+This is a suggested tiering, not a forced binding layout. The player can customize all assignments. The three most-used Cat abilities must be reorderable without changing the rest of the profile.
+
 - Prefer binding action slots for form-paged behavior so the same key activates the button shown on the current page.
 - Individual spell and macro actions are assigned to those slots according to the selected mode.
 - Direct spell/macro bindings are an optional advanced feature only if they can be safely reconciled with independent form profiles.
@@ -129,7 +139,7 @@ User-provided photos show the live layout across multiple druid forms. Observabl
 - The photos do not provide enough clarity to positively identify every spell icon or every key assignment. Do not infer exact spell identities from these images.
 
 Design implications:
-- Do not assume the user's primary reachable keys are the F1–F12 row. The requested numeric-first layout needs to be designed around the actual key labels and the user's preferred bindings, not merely the visual position of a Bartender bar.
+- The user confirms their current bindings use the number row from `1` through `-`, plus `F1` and `F2`. This confirmed habit takes precedence over assumptions based on where key labels appear in the photograph.
 - Treat the compact bottom row as a constrained resource; do not use it as a dumping ground for every generated macro and learned spell.
 - The level-35 acceptance test must be performed with the user's actual Bartender arrangement, not only the default Blizzard action bars.
 - The implementation must distinguish visual bar placement from the actual binding mapping. Confirm the bar addon's paging and keybinding behavior before writing to action slots.
