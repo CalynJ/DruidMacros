@@ -132,22 +132,37 @@ function ActionBars.Build(profileID, layout, db)
         if slot < page.first or slot > page.last then
             conflicts[#conflicts + 1] = { ability = entry.name, reason = "Assigned slot is outside this profile's action page" }
         else
-            local kind, actionID, reason = DesiredAction(entry, db)
             local currentKind, currentID = GetActionInfo(slot)
             local owned = db.managedSlots[slot]
-            local op = { slot = slot, abilityID = entry.id, name = entry.name, kind = kind, actionID = actionID }
-            if not kind then
-                op.status, op.reason = "unsupported", reason
-            elseif currentKind == kind and currentID == actionID then
-                op.status = SameAction(slot, owned) and "managed-current" or "already-present-unmanaged"
-            elseif owned and SameAction(slot, owned) then
-                op.status = "replace-managed"
-            elseif IsEmpty(slot) then
-                op.status = "place-empty"
+            local op = { slot = slot, abilityID = entry.id, name = entry.name }
+            local ownedHere = owned and SameAction(slot, owned)
+            local empty = IsEmpty(slot)
+
+            -- Do not even allocate a generated macro for a player-owned slot.
+            if not empty and not ownedHere then
+                if entry.mode == "spell" and currentKind == "spell" and currentID == entry.spellID then
+                    op.status = "already-present-unmanaged"
+                else
+                    op.status = "occupied-unmanaged"
+                    op.reason = "Existing action is not owned by DruidMacros"
+                    conflicts[#conflicts + 1] = op
+                end
             else
-                op.status = "occupied-unmanaged"
-                op.reason = "Existing action is not owned by DruidMacros"
-                conflicts[#conflicts + 1] = op
+                local kind, actionID, reason = DesiredAction(entry, db)
+                op.kind, op.actionID = kind, actionID
+                if not kind then
+                    op.status, op.reason = "unsupported", reason
+                elseif currentKind == kind and currentID == actionID then
+                    op.status = ownedHere and "managed-current" or "already-present-unmanaged"
+                elseif ownedHere then
+                    op.status = "replace-managed"
+                elseif empty then
+                    op.status = "place-empty"
+                else
+                    op.status = "occupied-unmanaged"
+                    op.reason = "Existing action is not owned by DruidMacros"
+                    conflicts[#conflicts + 1] = op
+                end
             end
             plan[#plan + 1] = op
             targets[slot] = true
