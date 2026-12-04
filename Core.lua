@@ -326,6 +326,12 @@ function DM:BarsFor(m) return m.bars or DM.groupBars[m.group] or {} end
 local function InitDB()
     DruidMacrosDB = DruidMacrosDB or {}
     local db = DruidMacrosDB
+    if ns.Migration then
+        local migrated, migrationError = ns.Migration.Run(db)
+        if not migrated then
+            print("|cffff7d0aDruidMacros:|r SavedVariables migration skipped: " .. tostring(migrationError))
+        end
+    end
     db.enabled = db.enabled or {}
     db.keys = db.keys or {}     -- id -> key ("" = deliberately unbound)
     db.prev = db.prev or {}     -- key -> action that was there before we took it
@@ -341,6 +347,7 @@ local function InitDB()
     for _, m in ipairs(DM.macros) do
         if db.enabled[m.id] == nil then db.enabled[m.id] = true end
     end
+    if ns.Profiles then ns.Profiles.Initialize(db) end
     DM.db = db
 end
 
@@ -619,6 +626,7 @@ function DM:Sync()
     if InCombatLockdown() then pending = true; return end
     pending = false
     ScanSpellbook()
+    if ns.Registry then ns.Registry.Build(classSpells, classOrder) end
     local db = self.db
     local claimed = {} -- key -> macro, so two live roles can't fight over one key
     for _, m in ipairs(DM.macros) do
