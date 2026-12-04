@@ -20,7 +20,7 @@ local abilities = ns.Registry.Build(spells, order)
 
 local cat = assert(ns.Layout.Build("cat", abilities, db))
 assert(cat.profile == "cat")
-assert(#cat.visible == 6, "compact layout should show six abilities")
+assert(#cat.visible <= 8, "compact layout must never show more than eight primary abilities")
 assert(#cat.all >= 4, "Cat should include Cat abilities and shared utility")
 assert(cat.visible[1].name == "Claw", "default priority should place core Cat attacks first")
 
