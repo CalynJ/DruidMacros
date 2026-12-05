@@ -48,6 +48,13 @@ local expanded = assert(ns.Layout.Build("cat", abilities, db))
 assert(#expanded.visible == #expanded.all, "expanded layout should show all eligible abilities")
 assert(#expanded.overflow == 0, "expanded layout should not overflow this fixture")
 
+-- Clear the customization fixture before verifying fresh-profile defaults.
+p.order = {}
+p.excluded = {}
+p.modeByAbility = {}
+p.priorityOverrides = {}
+p.keyOverrides = {}
+
 -- Suggested defaults follow the same six combat keys plus QWERTY support row.
 assert(ns.Profiles.definitions.cat.keys[1] == "1"
     and ns.Profiles.definitions.cat.keys[6] == "6"
