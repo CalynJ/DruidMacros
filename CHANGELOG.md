@@ -1,5 +1,17 @@
 # DruidMacros
 
+## 1.2.0-beta.1
+- New: managed, form-aware action layouts for Cat, Bear, Caster, Balance, Restoration, and Travel, with a Prowl overlay on the Cat action page.
+- New: combat-first default ability priorities. The first six positions favor attacks, strikes, openers, and control; the next six favor support, healing, buffs, defense, mobility, and utility.
+- New: suggested action-button keys use 1–6 and Q, W, E, R, T, Y. These are recommendations only; the addon does not change player keybindings.
+- New: customize ability order, action-button slots, suggested keys, spell or macro mode, and profile exclusions.
+- Improved: managed placement tracks addon-owned actions and avoids overwriting player-owned buttons or macros.
+- Improved: Cat and Prowl share an action page without one profile incorrectly releasing the other's buttons.
+- Improved: generated macro ownership is tracked by macro identity rather than a potentially shifting macro index.
+- Improved: action-bar changes made in combat wait until combat ends.
+- New: preview profile layouts with `/dmac preview cat`, `bear`, `caster`, or `travel`.
+- Note: this is a beta release. Please report issues with action placement, form switching, learned spells, or customization.
+
 ## 1.1.1
 - Same as 1.1.0; first build uploaded to CurseForge.
 

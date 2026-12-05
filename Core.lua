@@ -301,21 +301,19 @@ for i, m in ipairs(DM.macros) do m.order = i; DM.byId[m.id] = m end
 -- Form bars. Your main bar (keys 1 to =) shows a different set of 12 action
 -- slots in each form; these are the first slots of each set.
 DM.bars = {
-    { id = "caster",  label = "Caster",  first = 1   },
-    { id = "cat",     label = "Cat",     first = 73  },
-    { id = "prowl",   label = "Prowl",   first = 85  },
-    { id = "bear",    label = "Bear",    first = 97  },
-    { id = "moonkin", label = "Moonkin", first = 109 },
+    { id = "caster", label = "Caster", first = 1  },
+    { id = "cat",    label = "Cat",    first = 73 },
+    { id = "bear",   label = "Bear",   first = 97 },
 }
 DM.barById = {}
 for _, b in ipairs(DM.bars) do DM.barById[b.id] = b end
 
 -- Which form bars each role's macros go on (a macro can override with m.bars).
 DM.groupBars = {
-    all    = { "caster", "cat", "prowl", "bear", "moonkin" },
+    all    = { "caster", "cat", "bear" },
     healer = { "caster" },
-    ranged = { "caster", "moonkin" },
-    melee  = { "cat", "prowl" },
+    ranged = { "caster" },
+    melee  = { "cat" },
     tank   = { "bear" },
 }
 function DM:BarsFor(m) return m.bars or DM.groupBars[m.group] or {} end
@@ -326,6 +324,12 @@ function DM:BarsFor(m) return m.bars or DM.groupBars[m.group] or {} end
 local function InitDB()
     DruidMacrosDB = DruidMacrosDB or {}
     local db = DruidMacrosDB
+    if ns.Migration then
+        local migrated, migrationError = ns.Migration.Run(db)
+        if not migrated then
+            print("|cffff7d0aDruidMacros:|r SavedVariables migration skipped: " .. tostring(migrationError))
+        end
+    end
     db.enabled = db.enabled or {}
     db.keys = db.keys or {}     -- id -> key ("" = deliberately unbound)
     db.prev = db.prev or {}     -- key -> action that was there before we took it
@@ -341,6 +345,8 @@ local function InitDB()
     for _, m in ipairs(DM.macros) do
         if db.enabled[m.id] == nil then db.enabled[m.id] = true end
     end
+    if ns.Profiles then ns.Profiles.Initialize(db) end
+    if db.settings.managedPlacementEnabled == nil then db.settings.managedPlacementEnabled = true end
     DM.db = db
 end
 
@@ -437,7 +443,7 @@ end
 local function Set(list) local s = {} for _, v in ipairs(list) do s[v] = true end return s end
 local CAT_SPELLS = Set({ "Claw", "Rake", "Shred", "Rip", "Ferocious Bite", "Tiger's Fury", "Dash", "Cower",
     "Prowl", "Ravage", "Pounce", "Faerie Fire (Feral)", "Track Humanoids", "Feral Charge - Cat" })
-local PROWL_SPELLS = Set({ "Prowl", "Ravage", "Pounce", "Shred", "Dash" })
+-- Prowl-specific openers are part of the Cat profile and Cat action page.
 local BEAR_SPELLS = Set({ "Maul", "Swipe", "Growl", "Demoralizing Roar", "Bash", "Enrage", "Frenzied Regeneration",
     "Challenging Roar", "Feral Charge", "Feral Charge - Bear", "Faerie Fire (Feral)", "Primal Bite" })
 -- forms already live on the druid stance bar, so they aren't duplicated
@@ -450,7 +456,6 @@ local function SpellBars(name)
     if FORM_SPELLS[name] then return {} end
     local t = {}
     if CAT_SPELLS[name] then t[#t + 1] = DM.barById.cat end
-    if PROWL_SPELLS[name] then t[#t + 1] = DM.barById.prowl end
     if BEAR_SPELLS[name] then t[#t + 1] = DM.barById.bear end
     if #t == 0 then t[1] = "casterOrOverflow" end
     return t
@@ -619,7 +624,14 @@ function DM:Sync()
     if InCombatLockdown() then pending = true; return end
     pending = false
     ScanSpellbook()
+    if ns.Registry then ns.Registry.Build(classSpells, classOrder) end
     local db = self.db
+    if db.settings.managedPlacementEnabled and db.upgradeRanks and ns.ActionBars then
+        local upgraded = ns.ActionBars.UpgradeManagedRanks(db, ns.Registry)
+        if upgraded > 0 then
+            print("|cffff7d0aDruidMacros:|r upgraded " .. tostring(upgraded) .. " managed spell rank(s).")
+        end
+    end
     local claimed = {} -- key -> macro, so two live roles can't fight over one key
     for _, m in ipairs(DM.macros) do
         local st = { ok = false }
@@ -630,7 +642,12 @@ function DM:Sync()
             local ok, err = UpsertMacro(m, body)
             st.ok, st.note = ok, err
             local key = db.keys[m.id]
-            if ok and key and key ~= "" then
+            if db.settings.managedPlacementEnabled then
+                -- 1.2.0 uses the action button's existing key, which naturally
+                -- follows the active form page. Release legacy direct macro
+                -- bindings but retain their saved preferences for legacy mode.
+                if key and key ~= "" then self:ReleaseKey(key, m) end
+            elseif ok and key and key ~= "" then
                 if claimed[key] then
                     st.clash = claimed[key].name
                 else
@@ -647,8 +664,12 @@ function DM:Sync()
         end
     end
     if bindingsDirty then SaveBindings(GetCurrentBindingSet()); bindingsDirty = false end
-    PlaceOnBars()
-    PlaceSpells()
+    -- 1.2.0 uses explicit, ownership-tracked layout application. Keep the
+    -- legacy placement engine available only for users who opt out of it.
+    if not db.settings.managedPlacementEnabled then
+        PlaceOnBars()
+        PlaceSpells()
+    end
     if DM.RefreshOptions then DM.RefreshOptions() end
 end
 
@@ -672,6 +693,73 @@ local function AssignSuggestedKeys()
     end
 end
 DM.AssignSuggestedKeys = AssignSuggestedKeys
+
+-- Print a proposed layout without changing any action buttons or bindings.
+function DM:PreviewLayout(profileID)
+    profileID = profileID or "cat"
+    if not ns.Layout or not ns.Registry then
+        print("|cffff7d0aDruidMacros:|r layout planner is unavailable.")
+        return
+    end
+    ScanSpellbook()
+    ns.Registry.Build(classSpells, classOrder)
+    local plan, err = ns.Layout.Build(profileID, ns.Registry.GetAll(), self.db)
+    if not plan then
+        print("|cffff7d0aDruidMacros:|r " .. tostring(err))
+        return
+    end
+    print("|cffff7d0aDruidMacros|r " .. profileID .. " preview (" .. plan.density .. "):")
+    for _, ability in ipairs(plan.visible) do
+        print("  " .. tostring(ability.suggestedKey or "?") .. "  " .. ability.name
+            .. "  [" .. ability.mode .. "]")
+    end
+    if #plan.overflow > 0 then
+        print("  +" .. tostring(#plan.overflow) .. " more learned abilities in the library/overflow.")
+    end
+end
+
+-- Apply the selected 1.2.0 profile. Existing untracked buttons are never
+-- replaced; only empty slots or actions still owned by this addon are eligible.
+function DM:ApplyManagedLayout(profileID)
+    profileID = profileID or "cat"
+    if not ns.ActionBars or not ns.Layout or not ns.Registry then
+        print("|cffff7d0aDruidMacros:|r managed layout modules are unavailable.")
+        return false
+    end
+    ScanSpellbook()
+    ns.Registry.Build(classSpells, classOrder)
+    local plan, err = ns.Layout.Build(profileID, ns.Registry.GetAll(), self.db)
+    if not plan then
+        print("|cffff7d0aDruidMacros:|r " .. tostring(err))
+        return false
+    end
+    local ok, result = ns.ActionBars.Apply(profileID, plan, self.db)
+    if not ok then
+        print("|cffff7d0aDruidMacros:|r " .. tostring(result))
+        return false
+    end
+    print("|cffff7d0aDruidMacros:|r " .. profileID .. " layout applied. Placed "
+        .. tostring(result.placed) .. ", skipped " .. tostring(result.skipped)
+        .. ", released " .. tostring(result.released) .. ".")
+    if #result.conflicts > 0 then
+        print("|cffff7d0aDruidMacros:|r " .. tostring(#result.conflicts)
+            .. " occupied or unsupported slot(s) were left unchanged.")
+    end
+    return true, result
+end
+
+function DM:ReleaseManagedLayout(profileID)
+    if not ns.ActionBars then return false end
+    local ok, result = ns.ActionBars.Release(profileID, self.db)
+    if ok then
+        print("|cffff7d0aDruidMacros:|r released " .. tostring(result.released)
+            .. " managed slot(s); preserved " .. tostring(result.preserved)
+            .. " changed or player-owned slot(s).")
+    else
+        print("|cffff7d0aDruidMacros:|r " .. tostring(result))
+    end
+    return ok, result
+end
 
 function DM:SetEnabled(id, on)
     self.db.enabled[id] = on and true or false
@@ -729,7 +817,17 @@ SlashCmdList.DRUIDMACROS = function(msg)
     if msg == "sync" then
         DM:Sync(); print("|cffff7d0aDruidMacros:|r macros rebuilt.")
     elseif msg == "bars" then
-        DM:ResetPlacement(); print("|cffff7d0aDruidMacros:|r putting macros on empty buttons of each form bar.")
+        DM:ApplyManagedLayout("cat")
+        DM:ApplyManagedLayout("bear")
+        DM:ApplyManagedLayout("caster")
+    elseif msg == "preview" or msg:match("^preview%s+") then
+        DM:PreviewLayout(msg:match("^preview%s+(%w+)"))
+    elseif msg == "apply" or msg:match("^apply%s+") then
+        DM:ApplyManagedLayout(msg:match("^apply%s+(%w+)") or "cat")
+    elseif msg == "release" or msg:match("^release%s+") then
+        DM:ReleaseManagedLayout(msg:match("^release%s+(%w+)"))
+    elseif msg == "abilities" and DM.OpenAbilityOptions then
+        DM.OpenAbilityOptions()
     elseif DM.OpenOptions then
         DM.OpenOptions()
     end
