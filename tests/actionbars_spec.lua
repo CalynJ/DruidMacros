@@ -117,8 +117,8 @@ for i = 1, 13 do
     expandedEntries.visible[i] = { id = "spell:expanded" .. i, name = "Expanded" .. i,
         spellID = 200 + i, mode = "spell" }
 end
-local expandedResult = manager.Apply("bear", expandedEntries, db)
-assert(expandedResult and expandedResult.placed == 12,
+local expandedOk, expandedResult = manager.Apply("bear", expandedEntries, db)
+assert(expandedOk and expandedResult.placed == 12,
     "expanded layout should fill all twelve physical slots available on this page")
 
 -- Hybrid macro mode creates an addon-namespaced macro, but never rewrites a
