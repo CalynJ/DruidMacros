@@ -31,6 +31,13 @@ local function ProfilePage(profileID)
     return ActionBars.pages[profileID] or ActionBars.pages.caster
 end
 
+-- Prowl is a temporary logical overlay on Cat's physical action page. Keep
+-- ownership under Cat so either layout can safely update the same buttons.
+local function OwnerProfile(profileID)
+    if profileID == "prowl" then return "cat" end
+    return profileID
+end
+
 local function MacroToken(id)
     local hash = 17
     for index = 1, #id do
@@ -137,6 +144,7 @@ function ActionBars.Build(profileID, layout, db)
         return nil, "A profile, layout, and SavedVariables table are required"
     end
     local page = ProfilePage(profileID)
+    local ownerProfile = OwnerProfile(profileID)
     local plan, targets, conflicts = {}, {}, {}
     EnsureDB(db)
     for index, entry in ipairs(layout.visible or {}) do
@@ -150,7 +158,7 @@ function ActionBars.Build(profileID, layout, db)
             local currentKind, currentID = GetActionInfo(slot)
             local owned = db.managedSlots[slot]
             local op = { slot = slot, abilityID = entry.id, name = entry.name }
-            local ownedHere = owned and owned.profile == profileID and SameAction(slot, owned)
+            local ownedHere = owned and owned.profile == ownerProfile and SameAction(slot, owned)
             local empty = IsEmpty(slot)
 
             -- Do not even allocate a generated macro for a player-owned slot.
@@ -189,13 +197,13 @@ function ActionBars.Build(profileID, layout, db)
     local releases = {}
     for slot, record in pairs(db.managedSlots) do
         local numericSlot = tonumber(slot) or slot
-        if record.profile == profileID and numericSlot >= page.first and numericSlot <= page.last and not targets[numericSlot] then
+        if profileID ~= "prowl" and record.profile == ownerProfile and numericSlot >= page.first and numericSlot <= page.last and not targets[numericSlot] then
             if SameAction(tonumber(slot) or slot, record) then
                 releases[#releases + 1] = { slot = tonumber(slot) or slot, record = record }
             end
         end
     end
-    return { profile = profileID, plan = plan, conflicts = conflicts, releases = releases }
+    return { profile = profileID, ownerProfile = ownerProfile, plan = plan, conflicts = conflicts, releases = releases }
 end
 
 -- Rank upgrades are allowed only for spell actions still matching an
@@ -246,7 +254,7 @@ function ActionBars.Apply(profileID, layout, db)
                 ClearCursor()
                 local record = { kind = item.kind, actionID = item.actionID,
                     macroName = item.kind == "macro" and db.abilityMacros[item.abilityID] or nil,
-                    abilityID = item.abilityID, profile = profileID }
+                    abilityID = item.abilityID, profile = built.ownerProfile }
                 if SameAction(item.slot, record) then
                     db.managedSlots[item.slot] = record
                     placed = placed + 1
@@ -289,7 +297,7 @@ function ActionBars.Release(profileID, db)
     EnsureDB(db)
     local released, preserved = 0, 0
     for slot, record in pairs(db.managedSlots) do
-        if not profileID or record.profile == profileID then
+        if not profileID or record.profile == OwnerProfile(profileID) then
             local numericSlot = tonumber(slot) or slot
             if SameAction(numericSlot, record) then
                 PickupAction(numericSlot)
