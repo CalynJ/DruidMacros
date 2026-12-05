@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: |cffff7d0aDruidMacros|r
-## Notes: Role-based druid macros (Healer, Balance, Cat, Bear) that rebuild as you learn spells, with click-to-bind hotkeys. /dmac
+## Notes: Form-aware druid action layouts and adaptive macros for WoW Forever. Customize Cat, Bear, caster, healing, and utility profiles. /dmac
 ## Author: Calyn
 ## Version: 1.2.0-beta.1
 ## IconTexture: Interface\Icons\Ability_Druid_CatForm
