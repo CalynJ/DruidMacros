@@ -186,4 +186,19 @@ local shiftedApply = manager.Apply("cat", macroLayout, db)
 assert(shiftedApply and actions[76].id == shiftedIndex,
     "managed macro button should follow its macro by name after index shifts")
 
+-- If the client does not re-point the action button when macro indices shift,
+-- its old index now identifies the player's macro. DruidMacros must back off:
+-- do not replace or release the slot, and discard the stale ownership record.
+actions[76].id = 1
+local playerMacroBefore = { name = macros[1].name, icon = macros[1].icon, body = macros[1].body }
+assert(playerMacroBefore.name == "Player Macro", "old action index should now identify Player Macro")
+local staleIndexApply, staleIndexResult = manager.Apply("cat", macroLayout, db)
+assert(staleIndexApply, "applying around a stale macro index should complete without modifying the player slot")
+assert(actions[76].kind == "macro" and actions[76].id == 1,
+    "addon must not replace or release a slot that now points at a player macro")
+assert(macros[1].name == playerMacroBefore.name and macros[1].icon == playerMacroBefore.icon
+    and macros[1].body == playerMacroBefore.body, "Player Macro must remain unchanged")
+assert(db.managedSlots[76] == nil,
+    "slot must be relinquished when its old macro index now identifies a player macro")
+
 print("DruidMacros managed action-bar tests passed")
