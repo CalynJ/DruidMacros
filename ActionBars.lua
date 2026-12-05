@@ -159,6 +159,12 @@ function ActionBars.Build(profileID, layout, db)
             local owned = db.managedSlots[slot]
             local op = { slot = slot, abilityID = entry.id, name = entry.name }
             local ownedHere = owned and owned.profile == ownerProfile and SameAction(slot, owned)
+            -- If a tracked button no longer resolves to the exact action we
+            -- placed (for example, a macro index now points at a player macro),
+            -- relinquish ownership before treating the occupied slot as unmanaged.
+            if owned and owned.profile == ownerProfile and not ownedHere then
+                db.managedSlots[slot] = nil
+            end
             local empty = IsEmpty(slot)
 
             -- Do not even allocate a generated macro for a player-owned slot.
