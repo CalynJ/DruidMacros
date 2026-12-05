@@ -83,8 +83,9 @@ assert(upgrades == 1 and actions[75].id == 105, "managed spell should upgrade in
 assert(actions[74].id == 88, "unmanaged buttons must not be rank-upgraded")
 
 -- Profiles sharing an action page must not release or replace each other's buttons.
--- Clear the prior player-owned replacement from the earlier release test.
+-- Clear prior player-owned replacements from earlier ownership tests.
 actions[73] = nil
+actions[74] = nil
 local catOwned = { visible = {
     { id = "spell:cat-claw", name = "Claw", spellID = 110, mode = "spell" },
     { id = "spell:cat-rake", name = "Rake", spellID = 112, mode = "spell" },
