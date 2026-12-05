@@ -10,32 +10,32 @@ Profiles.definitions = {
     cat = {
         label = "Cat",
         description = "Feral Cat abilities and rotation.",
-        keys = { "1", "2", "3", "4", "5", "6", "Q", "W", "E", "R", "T", "Y", "F1" },
+        keys = { "1", "2", "3", "4", "5", "6", "Q", "W", "E", "R", "T", "Y" },
     },
     bear = {
         label = "Bear",
         description = "Bear threat, mitigation, and control.",
-        keys = { "1", "2", "3", "4", "5", "6", "Q", "W", "E", "R", "T", "Y", "F1" },
+        keys = { "1", "2", "3", "4", "5", "6", "Q", "W", "E", "R", "T", "Y" },
     },
     caster = {
         label = "Caster",
         description = "Balance, healing, and caster utility.",
-        keys = { "1", "2", "3", "4", "5", "6", "Q", "W", "E", "R", "T", "Y", "F1" },
+        keys = { "1", "2", "3", "4", "5", "6", "Q", "W", "E", "R", "T", "Y" },
     },
     balance = {
         label = "Balance",
         description = "Balance damage, control, and Moonkin abilities. Shares the caster action page.",
-        keys = { "1", "2", "3", "4", "5", "6", "Q", "W", "E", "R", "T", "Y", "F1" },
+        keys = { "1", "2", "3", "4", "5", "6", "Q", "W", "E", "R", "T", "Y" },
     },
     restoration = {
         label = "Restoration",
         description = "Healing, dispels, and support. Shares the caster action page.",
-        keys = { "1", "2", "3", "4", "5", "6", "Q", "W", "E", "R", "T", "Y", "F1" },
+        keys = { "1", "2", "3", "4", "5", "6", "Q", "W", "E", "R", "T", "Y" },
     },
     travel = {
         label = "Travel",
         description = "Travel and aquatic utility.",
-        keys = { "1", "2", "3", "4", "5", "6", "Q", "W", "E", "R", "T", "Y", "F1" },
+        keys = { "1", "2", "3", "4", "5", "6", "Q", "W", "E", "R", "T", "Y" },
     },
 }
 

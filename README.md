@@ -19,9 +19,8 @@ DruidMacros builds macros from the spells your character has actually learned, t
 |---|---|---|
 | 1–6 | 1, 2, 3, 4, 5, 6 | Primary attacks, strikes, openers, and control |
 | 7–12 | Q, W, E, R, T, Y | Support, healing, buffs, defense, and utility |
-| 13 | F1 | Additional ability when using expanded layouts |
 
-These are suggestions for action-button positions, not automatic keybindings. Set your actual bindings in the game's Key Bindings menu. For example, bind Action Button 1–6 to 1–6 and Action Button 7–12 to Q,W,E,R,T,Y if that matches your setup. Do not bind the action-bar paging controls unless you specifically want to change pages manually.
+These are suggestions for the twelve available action-button positions, not automatic keybindings. Set your actual bindings in the game's Key Bindings menu. For example, bind Action Button 1–6 to 1–6 and Action Button 7–12 to Q,W,E,R,T,Y if that matches your setup. Do not bind the action-bar paging controls unless you specifically want to change pages manually.
 
 ## Usage
 - `/dmac` or **Esc → Options → AddOns → DruidMacros** opens settings.
