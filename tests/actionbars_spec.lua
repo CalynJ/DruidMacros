@@ -87,6 +87,7 @@ assert(actions[74].id == 88, "unmanaged buttons must not be rank-upgraded")
 actions[73] = nil
 local catOwned = { visible = {
     { id = "spell:cat-claw", name = "Claw", spellID = 110, mode = "spell" },
+    { id = "spell:cat-rake", name = "Rake", spellID = 112, mode = "spell" },
 } }
 manager.Apply("cat", catOwned, db)
 local prowlEmpty = { visible = {} }
@@ -94,13 +95,19 @@ local prowlResult = manager.Apply("prowl", prowlEmpty, db)
 assert(prowlResult and actions[73] and actions[73].id == 110,
     "applying Prowl must not release Cat-owned buttons on the shared page")
 assert(db.managedSlots[73].profile == "cat", "shared-page ownership must retain its profile")
-local prowlConflict = { visible = {
+local prowlOverlay = { visible = {
     { id = "spell:prowl-opener", name = "Prowl Opener", spellID = 111, mode = "spell" },
 } }
-local conflictResult = manager.Apply("prowl", prowlConflict, db)
-assert(conflictResult and actions[73].id == 110,
-    "Prowl must not replace an action owned by Cat")
-assert(#conflictResult.conflicts == 1, "cross-profile occupied slot should be reported as a conflict")
+local prowlOk, prowlOverlayResult = manager.Apply("prowl", prowlOverlay, db)
+assert(prowlOk and prowlOverlayResult.placed == 1 and actions[73].id == 111,
+    "Prowl should replace the Cat-owned first slot with its temporary opener")
+assert(actions[74] and actions[74].id == 112,
+    "Prowl should leave Cat buttons outside its overlay unchanged")
+assert(db.managedSlots[73].profile == "cat",
+    "Prowl overlay actions must remain owned by the shared Cat page")
+local catRestoreOk = manager.Apply("cat", catOwned, db)
+assert(catRestoreOk and actions[73].id == 110 and actions[74].id == 112,
+    "reapplying Cat should restore the normal Cat arrangement")
 
 -- Expanded density must place up to thirteen entries, not remain capped at eight.
 db.settings = { layoutDensity = "expanded" }
