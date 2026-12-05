@@ -1,6 +1,7 @@
 # DruidMacros
 
 ## 1.2.0-beta.1
+- Updated the addon description and setup guide with step-by-step instructions for customizing profiles, ability order, exclusions, spell/macro mode, layout density, action-button keybindings, and the original role-based macro hotkeys.
 - New: managed, form-aware action layouts for Cat, Bear, Caster, Balance, Restoration, and Travel, with a Prowl overlay on the Cat action page.
 - New: combat-first default ability priorities. The first six positions favor attacks, strikes, openers, and control; the next six favor support, healing, buffs, defense, mobility, and utility.
 - New: suggested action-button keys use 1–6 and Q, W, E, R, T, Y. These are recommendations only; the addon does not change player keybindings.
