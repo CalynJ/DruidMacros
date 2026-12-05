@@ -48,6 +48,26 @@ local expanded = assert(ns.Layout.Build("cat", abilities, db))
 assert(#expanded.visible == #expanded.all, "expanded layout should show all eligible abilities")
 assert(#expanded.overflow == 0, "expanded layout should not overflow this fixture")
 
+-- Suggested defaults follow the same six combat keys plus QWERTY support row.
+assert(ns.Profiles.definitions.cat.keys[1] == "1"
+    and ns.Profiles.definitions.cat.keys[6] == "6"
+    and ns.Profiles.definitions.cat.keys[7] == "Q"
+    and ns.Profiles.definitions.cat.keys[12] == "Y",
+    "default keys should be 1-6 followed by Q,W,E,R,T,Y")
+
+local combatCat = assert(ns.Layout.Build("cat", abilities, db))
+assert(combatCat.visible[1].name == "Claw", "Cat primary attack should lead the default layout")
+assert(combatCat.visible[1].suggestedKey == "1", "first Cat ability should suggest key 1")
+assert(combatCat.visible[2].suggestedKey == "2", "second Cat ability should suggest key 2")
+
+local combatBear = assert(ns.Layout.Build("bear", abilities, db))
+assert(combatBear.visible[1].name == "Maul", "Bear threat attack should lead the default layout")
+assert(combatBear.visible[1].suggestedKey == "1", "first Bear ability should suggest key 1")
+
+local combatCaster = assert(ns.Layout.Build("caster", abilities, db))
+assert(combatCaster.visible[1].name == "Wrath", "Caster damage should precede healing support")
+assert(combatCaster.visible[1].suggestedKey == "1", "first Caster ability should suggest key 1")
+
 local restoration = assert(ns.Layout.Build("restoration", abilities, db))
 assert(restoration.visible[1].name == "Healing Touch", "Restoration priorities should surface Healing Touch first")
 assert(restoration.visible[2].name == "Rejuvenation", "Restoration priorities should surface Rejuvenation next")

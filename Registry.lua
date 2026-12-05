@@ -60,6 +60,41 @@ local PRIORITY = {
     ["Nature's Grasp"] = 50, ["Eclipse"] = 30,
 }
 local PROFILE_PRIORITY = {
+    -- Cat: put reliable attacks and PvP openers/control first; movement and
+    -- general utility follow the core combat buttons.
+    cat = {
+        ["Claw"] = 10, ["Shred"] = 10, ["Rake"] = 20, ["Rip"] = 30,
+        ["Ferocious Bite"] = 35, ["Pounce"] = 40, ["Ravage"] = 40,
+        ["Faerie Fire (Feral)"] = 45, ["Tiger's Fury"] = 50,
+        ["Feral Charge - Cat"] = 55, ["Dash"] = 70, ["Cower"] = 80,
+        ["Track Humanoids"] = 85, ["Prowl"] = 90, ["Shifting Power"] = 95,
+    },
+    prowl = {
+        ["Pounce"] = 10, ["Ravage"] = 15, ["Shred"] = 20,
+        ["Rake"] = 25, ["Claw"] = 30, ["Rip"] = 40,
+        ["Ferocious Bite"] = 45, ["Faerie Fire (Feral)"] = 50,
+    },
+    bear = {
+        ["Maul"] = 10, ["Lacerate"] = 20, ["Growl"] = 30,
+        ["Swipe"] = 35, ["Bash"] = 40, ["Faerie Fire (Feral)"] = 45,
+        ["Feral Charge - Bear"] = 50, ["Feral Charge"] = 50,
+        ["Primal Bite"] = 55, ["Demoralizing Roar"] = 60,
+        ["Frenzied Regeneration"] = 70, ["Enrage"] = 75,
+        ["Challenging Roar"] = 80,
+    },
+    -- Caster is the mixed default: ranged pressure and control occupy the
+    -- first six positions, with healing and general support after them.
+    caster = {
+        ["Wrath"] = 10, ["Starfire"] = 15, ["Moonfire"] = 20,
+        ["Insect Swarm"] = 25, ["Entangling Roots"] = 30,
+        ["Nature's Grasp"] = 35, ["Eclipse"] = 40, ["Hurricane"] = 45,
+        ["Healing Touch"] = 60, ["Rejuvenation"] = 65, ["Regrowth"] = 70,
+        ["Swiftmend"] = 75, ["Wild Growth"] = 80,
+        ["Nature's Swiftness"] = 85, ["Tranquility"] = 90,
+        ["Abolish Poison"] = 95, ["Remove Curse"] = 95,
+        ["Cure Poison"] = 95, ["Rebirth"] = 100, ["Revive"] = 105,
+        ["Innervate"] = 110,
+    },
     restoration = {
         ["Healing Touch"] = 10, ["Rejuvenation"] = 15, ["Regrowth"] = 20,
         ["Swiftmend"] = 25, ["Wild Growth"] = 30, ["Nature's Swiftness"] = 35,
