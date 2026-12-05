@@ -160,7 +160,26 @@ assert(db.abilityMacroBodies["spell:rejuvenation"] ~= nil,
 
 -- Macro indices can shift when another macro is inserted. Ownership resolves
 -- by the stable macro name, then Apply repairs the action slot's new index.
-table.insert(macros, 1, { name = "Player Macro", icon = 1, body = "/say hello" })
+-- The client keeps an action-bar macro reference attached to the macro when
+-- macro slots are reindexed. Model that behavior instead of leaving the
+-- action pointing at the unrelated macro that now occupies the old index.
+local function InsertMacroAt(index, macro)
+    local referencedNames = {}
+    for slot, action in pairs(actions) do
+        if action.kind == "macro" then
+            local referenced = macros[action.id]
+            referencedNames[slot] = referenced and referenced.name or nil
+        end
+    end
+    table.insert(macros, index, macro)
+    for slot, name in pairs(referencedNames) do
+        if name then
+            actions[slot].id = GetMacroIndexByName(name)
+        end
+    end
+end
+
+InsertMacroAt(1, { name = "Player Macro", icon = 1, body = "/say hello" })
 local shiftedIndex = GetMacroIndexByName(db.abilityMacros["spell:rejuvenation"])
 assert(shiftedIndex == 2, "fixture should shift the generated macro index")
 local shiftedApply = manager.Apply("cat", macroLayout, db)
